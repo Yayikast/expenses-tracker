@@ -61,17 +61,17 @@ var METHODS = ['PromptPay', 'Transfer', 'Cash', 'Card', 'Wallet'];
 
 var DEFAULT_CATEGORIES = [
   // name, type, emoji, color, budget
-  ['Food', 'expense', '🍜', '#E8590C', ''],
-  ['Drink', 'expense', '🧋', '#B5651D', ''],
-  ['Dessert', 'expense', '🍰', '#D6336C', ''],
-  ['Transport', 'expense', '🚇', '#1C7ED6', ''],
-  ['Shopping', 'expense', '🛍️', '#7048E8', ''],
-  ['Bills', 'expense', '🧾', '#0C8599', ''],
-  ['Education', 'expense', '📚', '#2F9E44', ''],
-  ['Entertainment', 'expense', '🎬', '#F08C00', ''],
-  ['Other', 'expense', '📦', '#868E96', ''],
-  ['Allowance', 'income', '💰', '#2B8A3E', ''],
-  ['Other', 'income', '💵', '#5C940D', '']
+  ['Food', 'expense', '🍜', '#F4896B', ''],
+  ['Drink', 'expense', '🧋', '#D4A373', ''],
+  ['Dessert', 'expense', '🍰', '#F28DB2', ''],
+  ['Transport', 'expense', '🚇', '#7FA7E8', ''],
+  ['Shopping', 'expense', '🛍️', '#B39AF0', ''],
+  ['Bills', 'expense', '🧾', '#5EC4B6', ''],
+  ['Education', 'expense', '📚', '#98C96A', ''],
+  ['Entertainment', 'expense', '🎬', '#F5BD4F', ''],
+  ['Other', 'expense', '📦', '#B5B1AA', ''],
+  ['Allowance', 'income', '💰', '#5DBF89', ''],
+  ['Other', 'income', '💵', '#B2D16A', '']
 ];
 
 var DEFAULT_ACCOUNTS = [

@@ -356,6 +356,16 @@ const NAME_ICON = [[/food|meal|eat|อาหาร/i, 'fork'], [/drink|coffee|te
   [/transport|travel|bts|mrt|เดินทาง/i, 'train'], [/shop/i, 'cart'], [/bill|util/i, 'receipt'], [/educ|school|study|course/i, 'gradcap'],
   [/entertain|fun|movie|game/i, 'game'], [/dorm|rent|house|home/i, 'house'], [/laundry|wash/i, 'washer'], [/health|medic|doctor/i, 'heartbeat'],
   [/allowance|salary|wage/i, 'wallet']];
+/** Old category colours and their softer "Sorbet" versions (Dec 2026). */
+const SORBET = { '#E8590C': '#F4896B', '#B5651D': '#D4A373', '#D6336C': '#F28DB2', '#1C7ED6': '#7FA7E8', '#7048E8': '#B39AF0', '#0C8599': '#5EC4B6', '#2F9E44': '#98C96A', '#F08C00': '#F5BD4F', '#495057': '#A39E93', '#3B82C4': '#86C5EC', '#E03131': '#EF7B7B', '#868E96': '#B5B1AA', '#2B8A3E': '#5DBF89', '#5C940D': '#B2D16A', '#5C7CFA': '#8FA2F2', '#12B886': '#6FD1B0', '#AE3EC9': '#D28FE0' };
+/** If any category still has an old colour, switch it to the Sorbet one and save that (once). */
+function recolourOnce() {
+  const cats = S.data && S.data.categories;
+  if (!cats || !cats.some(c => SORBET[String(c.color || '').toUpperCase()])) return;
+  if (saveQueue.some(j => j.kind === 'settings')) return;   // a settings save is already waiting
+  const categories = cats.map(c => ({ ...c, originalName: c.name, color: SORBET[String(c.color || '').toUpperCase()] || c.color }));
+  queueJob({ kind: 'settings', settings: JSON.parse(JSON.stringify({ categories, accounts: S.data.accounts || [] })) });
+}
 function iconKey(c) {
   const e = String((c && c.emoji) || '').trim();
   if (e.startsWith('i:') && ICONS[e.slice(2)]) return e.slice(2);
@@ -1667,7 +1677,7 @@ function askSure({ title, text, ok, danger }) {
 }
 
 /** Pick a category's icon and colour (Settings → Categories → Edit → tap the icon). */
-const ICON_COLORS = ['#E8590C', '#F08C00', '#B5651D', '#D6336C', '#E03131', '#7048E8', '#1C7ED6', '#3B82C4', '#0C8599', '#2F9E44', '#5C940D', '#495057', '#868E96'];
+const ICON_COLORS = ['#F4896B', '#F5BD4F', '#D4A373', '#F28DB2', '#EF7B7B', '#B39AF0', '#8FA2F2', '#7FA7E8', '#86C5EC', '#5EC4B6', '#5DBF89', '#98C96A', '#B2D16A', '#D28FE0', '#A39E93', '#B5B1AA'];
 function openIconPicker(i) {
   const c = draftSettings.categories[i];
   let key = iconKey(c), color = c.color || '#868E96';
@@ -2839,7 +2849,7 @@ function markDirty() {
   if (!draftSettings.dirty) { draftSettings.dirty = true; const bar = $('.save-bar'); if (bar) bar.hidden = false; }
 }
 
-const PALETTE = ['#E8590C', '#1C7ED6', '#7048E8', '#0C8599', '#2F9E44', '#D6336C', '#F08C00', '#5C7CFA', '#12B886', '#AE3EC9'];
+const PALETTE = ['#F4896B', '#7FA7E8', '#B39AF0', '#5EC4B6', '#98C96A', '#F28DB2', '#F5BD4F', '#8FA2F2', '#6FD1B0', '#D28FE0'];
 function pickColor() {
   const used = new Set((draftSettings.categories || []).map(c => c.color));
   return PALETTE.find(c => !used.has(c)) || PALETTE[Math.floor(Math.random() * PALETTE.length)];
@@ -2917,6 +2927,7 @@ async function boot() {
   try {
     S.data = overlayQueue(await api('getAppData'));
     persistData();
+    recolourOnce();
     render();
     runQueue();
   } catch (err) {
@@ -2949,6 +2960,7 @@ async function refreshData() {
     const changed = JSON.stringify(fresh) !== JSON.stringify(S.data);
     S.data = fresh;
     persistData();
+    recolourOnce();
     if (changed) rerenderAfterRefresh();
     return;
   }
