@@ -950,6 +950,42 @@ function monthTotals(key) {
   return { spent: r2(spent), separate: r2(separate), out: r2(spent + separate), income: r2(income), byCat };
 }
 
+/**
+ * Under the calendar. This month: what the month ends at if you keep spending like this, and how much
+ * you can spend each day from today without going under 0. Past months: the daily average.
+ */
+function paceHtml(key) {
+  const now = today(), cur = thisMonth();
+  if (key > cur) return '';
+  const t = monthTotals(key);
+  const [y, m] = key.split('-').map(Number);
+  const days = new Date(y, m, 0).getDate();
+  const r0 = v => Math.round(v);
+  if (key < cur) {
+    return `<div class="hero-row pace-row">
+      <div><span>Daily average</span><b class="num">${money(r0(t.spent / days))}</b></div>
+      <div><span>Total</span><b class="num">${money(t.spent)}</b></div>
+    </div>`;
+  }
+  const dayNo = Number(now.slice(8, 10));
+  const pace = r0(t.spent / dayNo * days);
+  // Money still coming in or going out this month (monthly items not received/paid yet) counts too
+  let incoming = 0, owing = 0;
+  recItems(key).filter(it => it.status === 'pending').forEach(it => {
+    if (it.rule.type === 'income') incoming += Number(it.amount) || 0; else owing += Number(it.amount) || 0;
+  });
+  const left = t.income + incoming - t.out - owing;
+  const daysLeft = days - dayNo + 1;   // today included
+  const perDay = left > 0 ? Math.floor(left / daysLeft) : 0;
+  const sub = left > 0
+    ? `for ${daysLeft} day${daysLeft === 1 ? '' : 's'}${incoming || owing ? ', after monthly items' : ''}`
+    : t.income + incoming > 0 ? `over by ${money(r0(-left))}` : 'no income this month yet';
+  return `<div class="hero-row pace-row">
+    <div><span>At this pace</span><b class="num">${money(pace)}</b><small>by ${esc(shortDate(`${key}-${pad2(days)}`))}</small></div>
+    <div><span>Per day left</span><b class="num ${left > 0 ? '' : 't-warn'}">${money(perDay)}</b><small>${sub}</small></div>
+  </div>`;
+}
+
 /* ---------- Daily spending calendar (colored like a GitHub contribution graph) ---------- */
 /** Spending per day of a month: Map 'YYYY-MM-DD' -> amount. Same as the monthly total: expenses, minus what's tracked separately. */
 function dailySpent(key) {
@@ -994,7 +1030,8 @@ function calendarHtml(key) {
   return `
     <div class="card-head"><h3>Daily</h3></div>
     <div class="cal-grid cal-week">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(w => `<span>${w}</span>`).join('')}</div>
-    <div class="cal-grid">${cells}</div>`;
+    <div class="cal-grid">${cells}</div>
+    ${paceHtml(key)}`;
 }
 
 /** Everything on one day, with that day's spending at the top. */
