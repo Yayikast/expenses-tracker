@@ -1472,7 +1472,7 @@ function openAddMenu() {
  * ===================================================================== */
 /**
  * initial: transaction fields to pre-fill
- * opts.slip: { fileId, previewUrl, duplicate, ocrError, index, total, draft }
+ * opts.slip: { fileId, previewUrl, duplicate, ocrError, draft, count ("2 of 5"), hasNext }
  * Resolves with 'saved' | 'skipped' | 'cancel'
  */
 function openEditor(initial = {}, opts = {}) {
@@ -1519,7 +1519,7 @@ function openEditor(initial = {}, opts = {}) {
     const title = slip ? 'Check slip' : isEdit ? 'Edit' : (isFriend(f.type) ? 'Lend or borrow' : 'Add');
     const sheet = openSheet({
       title,
-      count: slip && slip.total > 1 ? `${slip.index + 1} of ${slip.total}` : '',
+      count: slip ? slip.count || '' : '',
       body: '',
       foot: '',
       canDismiss: () => !saving,
@@ -1730,7 +1730,7 @@ function openEditor(initial = {}, opts = {}) {
     }
 
     function footHtml() {
-      const next = slip && slip.total > 1 && slip.index + 1 < slip.total ? ' & next' : '';
+      const next = slip && slip.hasNext ? ' & next' : '';
       if (slip && dupState && dupState.match === 'ref' && !allowDuplicate) {
         return `<button class="btn" data-save data-anyway data-label="Save anyway">Save anyway</button><button class="btn btn-primary" data-skip>Skip${next}</button>`;
       }
@@ -2045,11 +2045,11 @@ function scanQr(img, width) {
   } catch (e) { return ''; }
 }
 
-/** Shrinks the image (faster upload) and reads the slip QR code in the browser. */
-async function prepareSlip(file) {
-  await loadJsQr().catch(() => { /* no QR reader: the slip text is still read */ });
+/** Shrinks the image (faster upload) and reads the slip QR code in the browser, unless it was already read. */
+async function prepareSlip(file, knownQr) {
+  if (!knownQr) await loadJsQr().catch(() => { /* no QR reader: the slip text is still read */ });
   const { img, url } = await loadImage(file);
-  let qrText = scanQr(img, 1400) || scanQr(img, 800) || scanQr(img, 2000);
+  const qrText = knownQr || scanQr(img, 1400) || scanQr(img, 800) || scanQr(img, 2000);
   const maxW = 1400;
   const scale = Math.min(1, maxW / img.naturalWidth);
   const c = document.createElement('canvas');
@@ -2063,40 +2063,161 @@ async function prepareSlip(file) {
   return { base64, qrText, previewUrl: url };
 }
 
-async function readOneSlip(file) {
-  const prep = await prepareSlip(file);
+async function readOneSlip(file, knownQr) {
+  const prep = await prepareSlip(file, knownQr);
   const res = await api('readSlip', { base64: prep.base64, mimeType: 'image/jpeg', qrText: prep.qrText });
   return { ...res, previewUrl: prep.previewUrl };
 }
 
+/* ---------- Many photos at once: find the slips on the phone first ---------- */
+const SLIP_READERS = 3;     // slips Google reads at the same time
+const SLIP_LOOKAHEAD = 6;   // slips found ahead of the one you're checking; the other photos wait their turn
+
+/** Tag-Length-Value text, the format of Thai slip QR codes (same as parseTlv_ in parsers.gs). */
+function readTlv(text) {
+  const out = {};
+  let i = 0;
+  while (i + 4 <= text.length) {
+    const len = parseInt(text.substr(i + 2, 2), 10);
+    if (isNaN(len)) return null;
+    out[text.substr(i, 2)] = text.substr(i + 4, len);
+    i += 4 + len;
+  }
+  return i === text.length ? out : null;
+}
+/** The transaction reference inside a slip QR code, or '' when it isn't a slip QR (e.g. a shop's pay QR). */
+function slipQrRef(qrText) {
+  const top = readTlv(String(qrText || '').trim());
+  const inner = top && top['00'] ? readTlv(top['00']) : null;
+  return (inner && inner['02']) || '';
+}
+// Same rules as the server's duplicate check (isUsableRef_ / refsMatch_ in api.gs)
+const normRef = r => String(r || '').replace(/\s/g, '').toUpperCase();
+const usableRef = r => normRef(r).length >= 10 && (normRef(r).match(/\d/g) || []).length >= 6;
+function refsMatch(a, b) {
+  a = normRef(a); b = normRef(b);
+  if (a === b) return true;
+  const shorter = a.length < b.length ? a : b, longer = a.length < b.length ? b : a;
+  return shorter.length >= 16 && longer.indexOf(shorter) === 0;
+}
+function isSavedRef(ref) {
+  return usableRef(ref) && txs().some(t => usableRef(t.slip_ref) && refsMatch(ref, t.slip_ref));
+}
+
+/** Looks for a QR code in a photo, then lets go of the image straight away so hundreds of photos fit in memory. */
+async function findQr(file) {
+  let pic;
+  try { pic = await loadImage(file); } catch (e) { return ''; }
+  try { return scanQr(pic.img, 800) || scanQr(pic.img, 1400); }
+  finally { URL.revokeObjectURL(pic.url); pic.img.src = ''; }
+}
+
+/** Runs at most `max` tasks at once, in the order they were added. A failed task resolves with { error }. */
+function limiter(max) {
+  let active = 0;
+  const queue = [];
+  const next = () => {
+    while (active < max && queue.length) {
+      const { task, resolve } = queue.shift();
+      active++;
+      Promise.resolve().then(task)
+        .then(resolve, err => resolve({ error: (err && err.message) || String(err) }))
+        .finally(() => { active--; next(); });
+    }
+  };
+  return task => new Promise(resolve => { queue.push({ task, resolve }); next(); });
+}
+
+/**
+ * One photo: read it as it is.
+ * Several photos (even a big chunk of your gallery): each photo is first checked on the phone for a slip
+ * QR code. Photos without one, and slips you already saved, are skipped without uploading anything.
+ * The slips found are read by Google 3 at a time, so the next ones are ready while you check this one.
+ */
 async function startSlipFlow(files) {
   files = Array.from(files || []).filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name));
   if (!files.length) return;
+  const many = files.length > 1;
+  if (many) await loadJsQr().catch(() => {});
+  const sortPhotos = many && !!window.jsQR;   // no QR reader: read every photo instead
 
-  // Read slips one after another in the background, review them in order
-  let chain = Promise.resolve();
-  const jobs = files.map(file => {
-    const p = chain.then(() => readOneSlip(file)).catch(err => ({ error: err.message || String(err) }));
-    chain = p;
-    return p;
-  });
+  const st = { checked: 0, noQr: 0, already: 0, twice: 0, scanDone: false, stopped: false };
+  const slips = [];   // slips found, in photo order: { done, result }
+  let pos = 0;        // the slip you're checking now
+  let waiters = [];
+  const changed = () => { const w = waiters; waiters = []; w.forEach(f => f()); };
+  const nextChange = () => new Promise(r => waiters.push(r));
+  const read = limiter(SLIP_READERS);
+
+  function addSlip(file, qrText) {
+    const s = { done: false, result: null };
+    slips.push(s);
+    read(() => (st.stopped ? { stopped: true } : readOneSlip(file, qrText))).then(r => {
+      s.done = true;
+      s.result = r;
+      if (st.stopped && r.fileId) discardOne(r);   // finished after you stopped
+      changed();
+    });
+    changed();
+  }
+  /** You stopped: throw away the slips from `from` on that were already uploaded. */
+  function stop(from) {
+    st.stopped = true;
+    slips.slice(from).forEach(s => { if (s.done && s.result.fileId) discardOne(s.result); });
+    changed();
+  }
+
+  // Go through the photos in the background, staying a few slips ahead of you
+  (async () => {
+    const seen = new Set();
+    for (const file of files) {
+      while (!st.stopped && slips.length - pos > SLIP_LOOKAHEAD) await nextChange();
+      if (st.stopped) break;
+      if (!sortPhotos) { st.checked++; addSlip(file, ''); continue; }
+      const qrText = await findQr(file);
+      st.checked++;
+      const ref = slipQrRef(qrText);
+      if (!ref) st.noQr++;
+      else if (seen.has(normRef(ref))) st.twice++;
+      else if (isSavedRef(ref)) st.already++;
+      else { seen.add(normRef(ref)); addSlip(file, qrText); continue; }
+      changed();
+    }
+    st.scanDone = true;
+    changed();
+  })();
+
+  function waitHtml() {
+    const main = pos < slips.length ? 'Reading the slip…' : 'Looking for slips in your photos…';
+    const sub = sortPhotos
+      ? `Checked ${st.checked} of ${files.length} photos · ${slips.length} new slip${slips.length === 1 ? '' : 's'} found`
+      : 'This takes a few seconds.';
+    return `<div class="loading"><div class="spinner"></div><div>${main}<br><span class="small">${sub}</span></div></div>`;
+  }
 
   let saved = 0, skipped = 0, failed = 0;
-  for (let i = 0; i < jobs.length; i++) {
-    const wait = openSheet({
-      title: 'Reading slip',
-      count: files.length > 1 ? `${i + 1} of ${files.length}` : '',
-      body: `<div class="loading"><div class="spinner"></div><div>Reading the slip…<br><span class="small">This takes a few seconds.</span></div></div>`
-    });
-    let cancelled = false;
-    const origClose = wait.close.bind(wait);
-    const res = await Promise.race([jobs[i], new Promise(r => { wait.close = reason => { if (reason === 'dismiss') { cancelled = true; r(null); } origClose(reason); }; })]);
-    wait.close('done');
-    if (cancelled) { await discardRest(jobs.slice(i)); break; }
+  let wait = null;
+  review:
+  while (true) {
+    // Wait until the next slip is found and read, or there are no more
+    while (!(slips[pos] && slips[pos].done) && !(pos >= slips.length && st.scanDone)) {
+      let cancel;
+      const cancelled = new Promise(r => { cancel = () => r(true); });
+      if (!wait) {
+        const w = wait = openSheet({ title: many ? 'Reading slips' : 'Reading slip', body: '', onClose: reason => { if (reason === 'dismiss') w.cancel(); } });
+      }
+      wait.cancel = cancel;
+      wait.setBody(waitHtml());
+      if (await Promise.race([nextChange().then(() => false), cancelled])) { wait = null; stop(pos); break review; }
+    }
+    if (wait) { wait.close('done'); wait = null; }
+    if (pos >= slips.length) break;
 
+    const res = slips[pos].result;
     if (res.error) {
       failed++;
-      toast(`Slip ${i + 1}: ${res.error}`, true);
+      toast(`Slip ${pos + 1}: ${res.error}`, true);
+      pos++; changed();
       continue;
     }
     const d = res.draft || {};
@@ -2111,22 +2232,37 @@ async function startSlipFlow(files) {
       method: d.method,
       note: d.note,
       slip_ref: d.ref
-    }, { slip: { ...res, draft: d, index: i, total: files.length } });
+    }, { slip: { ...res, draft: d,
+      count: many ? `${pos + 1} of ${slips.length}${st.scanDone ? '' : '+'}` : '',
+      hasNext: pos + 1 < slips.length || !st.scanDone } });
 
-    if (outcome === 'saved') saved++;
+    if (outcome === 'saved') { saved++; URL.revokeObjectURL(res.previewUrl); }
     else {
-      api('discardSlip', res.fileId).catch(() => {});
+      discardOne(res);
       if (outcome === 'skipped') skipped++;
-      else { await discardRest(jobs.slice(i + 1)); break; }
+      else { stop(pos + 1); break; }
     }
+    pos++;
+    changed();
   }
-  if (files.length > 1) toast(`${saved} saved${skipped ? `, ${skipped} skipped` : ''}${failed ? `, ${failed} failed` : ''}`, failed > 0 && !saved);
+
+  if (many) {
+    const parts = [];
+    if (!slips.length && st.scanDone) parts.push(`No new slips in these ${files.length} photos`);
+    else parts.push(`${saved} saved`);
+    if (skipped) parts.push(`${skipped} skipped`);
+    if (failed) parts.push(`${failed} failed`);
+    if (st.already) parts.push(`${st.already} already saved`);
+    if (st.twice) parts.push(`${st.twice} picked twice`);
+    if (st.noQr) parts.push(`${st.noQr} photo${st.noQr === 1 ? '' : 's'} without a slip QR`);
+    toast(parts.join(', '), failed > 0 && !saved);
+  }
 }
 
-async function discardRest(rest) {
-  for (const p of rest) {
-    p.then(r => { if (r && r.fileId) api('discardSlip', r.fileId).catch(() => {}); });
-  }
+/** A slip you skipped or stopped before checking: its uploaded image goes in the trash. */
+function discardOne(res) {
+  if (res.previewUrl) URL.revokeObjectURL(res.previewUrl);
+  api('discardSlip', res.fileId).catch(() => {});
 }
 
 /* =====================================================================
