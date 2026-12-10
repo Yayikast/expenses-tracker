@@ -21,11 +21,14 @@ var TABLES = {
   transactions: {
     name: 'Transactions',
     headers: ['id', 'date', 'time', 'type', 'amount', 'category', 'payee', 'person', 'note',
-      'method', 'account', 'source', 'slip_ref', 'slip_url', 'created_at', 'updated_at', 'splits', 'recurring']
+      'method', 'account', 'source', 'slip_ref', 'slip_url', 'created_at', 'updated_at', 'splits', 'recurring',
+      // '' = follow the category, 'separate' = not in monthly spending, 'monthly' = counted even if the category is separate
+      'tracking']
   },
   categories: {
     name: 'Categories',
-    headers: ['name', 'type', 'emoji', 'color', 'budget', 'order', 'archived']
+    // separate = big or one-off costs (dorm fees, top-ups): kept out of monthly spending, totalled on their own
+    headers: ['name', 'type', 'emoji', 'color', 'budget', 'order', 'archived', 'separate']
   },
   accounts: {
     name: 'Accounts',
