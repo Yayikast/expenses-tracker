@@ -415,6 +415,10 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--f
 .color-row { display: flex; flex-wrap: wrap; gap: 10px; padding: 2px; }
 .color-opt { width: 28px; height: 28px; border-radius: 50%; background: var(--c); }
 .color-opt.is-on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c); }
+/* Rainbow circle that opens the phone's colour picker */
+.color-wheel { position: relative; overflow: hidden; cursor: pointer; background: conic-gradient(#F25F5C, #FFB020, #7BC950, #3FB8AF, #4D9DE0, #9B7BFF, #F06FB0, #F25F5C); }
+.color-wheel::after { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--card); }
+.color-wheel input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
 .save-bar { position: sticky; bottom: calc(var(--tabbar-h) + var(--safe-b)); z-index: 4; padding: 10px 0; background: var(--bg); box-shadow: -16px 0 var(--bg), 16px 0 var(--bg); }
 .save-bar .btn { background: var(--card); }
 

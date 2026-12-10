@@ -292,7 +292,7 @@ const ICONS = {
   cart: '<path d="M3 4h2.2l2.3 11h10l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
   receipt: '<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   gradcap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/>',
-  game: '<path d="M7 8.5h10a4 4 0 0 1 3.9 4.9l-.6 2.7a2 2 0 0 1-3.4.9L15 14.5H9l-1.9 2.5a2 2 0 0 1-3.4-.9l-.6-2.7A4 4 0 0 1 7 8.5z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".8"/><circle cx="17.3" cy="13" r=".8"/>',
+  game: '<path d="M6.5 7h11a4 4 0 0 1 4 3.6l.5 5.4a3 3 0 0 1-5.3 2.2L14.8 16H9.2l-1.9 2.2A3 3 0 0 1 2 16l.5-5.4A4 4 0 0 1 6.5 7z"/><path d="M6.5 11.5h4M8.5 9.5v4"/><circle cx="15.5" cy="10.5" r=".9"/><circle cx="17.5" cy="12.8" r=".9"/>',
   house: '<path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 20.5V15h4v5.5"/>',
   washer: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 7.5h16"/><circle cx="12" cy="14.2" r="4"/><circle cx="7.5" cy="5.3" r=".6"/><circle cx="9.8" cy="5.3" r=".6"/>',
   heartbeat: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2C3.2 14 12 20 12 20s8.8-6 8.8-11.4z"/><path d="M6.5 12h3l1.5-2.5 2 5 1.5-2.5h3"/>',
@@ -311,6 +311,24 @@ const ICONS = {
   music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   shirt: '<path d="M8.5 4 3.5 7l2 4 2-1v10.5h9V10l2 1 2-4-5-3c-.5 1.4-1.9 2.3-3.5 2.3S9 5.4 8.5 4z"/>',
   coins: '<ellipse cx="12" cy="6.5" rx="7" ry="2.5"/><path d="M5 6.5v4.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6.5"/><path d="M5 11v4.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V11"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+  clapper: '<rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3.5 9 19 4.5l.8 2.7L4.3 11.7M8.5 7.5l2.5 2.3M13.5 6l2.5 2.3"/>',
+  ticket: '<path d="M4.5 5.5h15a1 1 0 0 1 1 1V9a2.5 2.5 0 0 0 0 5v2.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V14a2.5 2.5 0 0 0 0-5V6.5a1 1 0 0 1 1-1z"/><path d="M14.5 5.5v2M14.5 10.5v2.5M14.5 15.5v2"/>',
+  bowl: '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M8.5 8.5 19.5 4M11 8.5l9-2"/>',
+  cocktail: '<path d="M5 4.5h14l-7 8z"/><path d="M12 12.5v7.5M8 20h8"/>',
+  pill: '<rect x="2.8" y="8.5" width="18.4" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="m8.5 8.5 7 7"/>',
+  tooth: '<path d="M7.5 3.5c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7.5.4 2.5 1 5 2.5 5s1.5-2.5 2-4.5c.3-1 .7-1.5 2-1.5s1.7.5 2 1.5c.5 2 .5 4.5 2 4.5s2.1-2.5 2.5-5c.5-3 2-4.5 2-7.5 0-2.5-1.5-4.5-4-4.5-2 0-3 1-4.5 1s-2.5-1-4.5-1z"/>',
+  scissors: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.8 20 18M8.2 16.2 20 6"/>',
+  sparkles: '<path d="M11 3.5l1.8 5.2L18 10.5l-5.2 1.8L11 17.5l-1.8-5.2L4 10.5l5.2-1.8z"/><path d="M18.5 15v5M16 17.5h5"/>',
+  plant: '<path d="M7 14.5h10l-1.2 6a1 1 0 0 1-1 .8H9.2a1 1 0 0 1-1-.8z"/><path d="M12 14.5V9"/><path d="M12 9c0-3 2-5 5.5-5 0 3.5-2 5-5.5 5zM12 11.5c0-2.5-1.7-4-4.5-4 0 2.8 1.7 4 4.5 4z"/>',
+  bus: '<rect x="5" y="3.5" width="14" height="14" rx="2.5"/><path d="M5 10.5h14M8 17.5V20M16 17.5V20"/><circle cx="8.5" cy="14" r=".9"/><circle cx="15.5" cy="14" r=".9"/>',
+  motorbike: '<circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M18 17 15.5 7h-2M14.5 7h3"/><path d="M3.5 14.5c0-2 1.5-3.5 3.5-3.5h4l1 3.5h3.8M8.5 17h7"/>',
+  fuel: '<path d="M5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15.5M3.5 20.5h12M5 10h9"/><path d="M14 8.5h1.5A1.5 1.5 0 0 1 17 10v6a1.5 1.5 0 0 0 3 0V8l-2.5-2.5"/>',
+  laptop: '<rect x="4.5" y="5" width="15" height="10.5" rx="1.5"/><path d="M2.5 19h19"/>',
+  basket: '<path d="M3.5 10h17l-1.6 9a1.5 1.5 0 0 1-1.5 1.2H6.6a1.5 1.5 0 0 1-1.5-1.2z"/><path d="m8 10 3-6M16 10l-3-6M9 13.5v3.5M12 13.5v3.5M15 13.5v3.5"/>',
+  heart: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2C3.2 14 12 20 12 20s8.8-6 8.8-11.4z"/>',
+  camera: '<path d="M4 8a1.5 1.5 0 0 1 1.5-1.5h2.2L9.2 4h5.6l1.5 2.5h2.2A1.5 1.5 0 0 1 20 8v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><circle cx="12" cy="12.8" r="3.3"/>',
+  ball: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.8 5.2 3.8 8.5s-1.3 6.2-3.8 8.5M12 3.5C9.5 5.8 8.2 8.7 8.2 12s1.3 6.2 3.8 8.5"/>',
   // not for categories
   handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a3 3 0 0 0-4.2 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a4.3 4.3 0 0 1 4.8-.9l.6.3a3 3 0 0 0 2 .2L21 5"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1.4 1.4 0 0 0 2-2M3 4h8"/>',
   transfer: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
@@ -325,12 +343,14 @@ const ICONS = {
   folder: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>'
 };
 /** Icons you can pick for a category, in this order. */
-const CAT_ICON_KEYS = ['fork', 'coffee', 'cupcake', 'train', 'car', 'plane', 'cart', 'shirt', 'receipt', 'bolt', 'phone', 'wifi',
-  'house', 'washer', 'heartbeat', 'dumbbell', 'gradcap', 'book', 'game', 'music', 'gift', 'paw', 'tag', 'wallet', 'banknote', 'coins'];
+const CAT_ICON_KEYS = ['fork', 'bowl', 'coffee', 'cocktail', 'cupcake', 'basket', 'train', 'bus', 'motorbike', 'car', 'fuel', 'plane',
+  'cart', 'shirt', 'sparkles', 'scissors', 'receipt', 'bolt', 'phone', 'wifi', 'laptop', 'house', 'washer', 'plant',
+  'heartbeat', 'pill', 'tooth', 'dumbbell', 'ball', 'gradcap', 'book', 'game', 'mic', 'music', 'clapper', 'ticket',
+  'camera', 'gift', 'heart', 'paw', 'tag', 'wallet', 'banknote', 'coins'];
 // Older categories saved an emoji; show the matching icon instead
 const EMOJI_ICON = { '🍜': 'fork', '🍔': 'fork', '🍱': 'fork', '🧋': 'coffee', '☕': 'coffee', '🍰': 'cupcake', '🍩': 'cupcake', '🚇': 'train',
-  '🚌': 'train', '🚕': 'car', '🚗': 'car', '✈️': 'plane', '🛍️': 'cart', '🛒': 'cart', '👕': 'shirt', '🧾': 'receipt', '💡': 'bolt', '📱': 'phone',
-  '🏠': 'house', '🏡': 'house', '🧺': 'washer', '💊': 'heartbeat', '🏥': 'heartbeat', '📚': 'gradcap', '🎓': 'gradcap', '🎬': 'game',
+  '🚕': 'car', '🚗': 'car', '✈️': 'plane', '🛍️': 'cart', '🛒': 'cart', '👕': 'shirt', '🧾': 'receipt', '💡': 'bolt', '📱': 'phone',
+  '🏠': 'house', '🏡': 'house', '🧺': 'washer', '💊': 'heartbeat', '🏥': 'heartbeat', '📚': 'gradcap', '🎓': 'gradcap', '🎬': 'game', '🎤': 'mic', '🍺': 'cocktail', '🍹': 'cocktail', '🍲': 'bowl', '🚌': 'bus', '🛵': 'motorbike', '⛽': 'fuel', '💻': 'laptop', '✂️': 'scissors', '💄': 'sparkles', '🦷': 'tooth', '🌱': 'plant', '📷': 'camera', '⚽': 'ball', '🎟️': 'ticket', '❤️': 'heart',
   '🎮': 'game', '🎵': 'music', '🎁': 'gift', '🐶': 'paw', '🐱': 'paw', '📦': 'tag', '🏷️': 'tag', '💰': 'wallet', '💵': 'banknote', '🪙': 'coins' };
 const NAME_ICON = [[/food|meal|eat|อาหาร/i, 'fork'], [/drink|coffee|tea|cafe|เครื่องดื่ม/i, 'coffee'], [/dessert|snack|sweet|ขนม/i, 'cupcake'],
   [/transport|travel|bts|mrt|เดินทาง/i, 'train'], [/shop/i, 'cart'], [/bill|util/i, 'receipt'], [/educ|school|study|course/i, 'gradcap'],
@@ -1656,7 +1676,9 @@ function openIconPicker(i) {
     <div class="set-section-title">Icon</div>
     <div class="icon-grid">${CAT_ICON_KEYS.map(k => `<button class="icon-opt ${k === key ? 'is-on' : ''}" data-ik="${k}" aria-label="${k}">${catIcon({ key: k, color })}</button>`).join('')}</div>
     <div class="set-section-title">Colour</div>
-    <div class="color-row">${ICON_COLORS.map(x => `<button class="color-opt ${x === color ? 'is-on' : ''}" data-col="${x}" style="--c:${x}" aria-label="Colour ${x}"></button>`).join('')}</div>`;
+    <div class="color-row">${ICON_COLORS.map(x => `<button class="color-opt ${x === color ? 'is-on' : ''}" data-col="${x}" style="--c:${x}" aria-label="Colour ${x}"></button>`).join('')}
+      <label class="color-opt color-wheel ${ICON_COLORS.includes(color) ? '' : 'is-on'}" style="--c:${esc(color)}" aria-label="Pick any colour">
+        <input type="color" value="${esc(/^#[0-9a-f]{6}$/i.test(color) ? color : '#868E96')}" data-wheel></label></div>`;
   const sheet = openSheet({ title: 'Icon', body: draw(), foot: `<button class="btn btn-primary btn-block" data-ok>Use this icon</button>` });
   sheet.body.addEventListener('click', e => {
     const k = e.target.closest('[data-ik]'), col = e.target.closest('[data-col]');
@@ -1664,6 +1686,13 @@ function openIconPicker(i) {
     if (col) color = col.dataset.col;
     if (k || col) sheet.setBody(draw());
   });
+  // Colour wheel: recolour while you drag, redraw once you've picked
+  sheet.body.addEventListener('input', e => {
+    if (!e.target.matches('[data-wheel]')) return;
+    color = e.target.value.toUpperCase();
+    $$('.ic', sheet.body).forEach(i => i.style.setProperty('--c', color));
+  });
+  sheet.body.addEventListener('change', e => { if (e.target.matches('[data-wheel]')) sheet.setBody(draw()); });
   sheet.foot.addEventListener('click', e => {
     if (!e.target.closest('[data-ok]')) return;
     c.emoji = 'i:' + key; c.color = color;
