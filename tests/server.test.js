@@ -256,6 +256,25 @@ const s4 = post({ action: 'login', args: [{ idToken: 'good', nonce: 'n1' }] }).r
 const key = Object.keys(props).find(k => k.startsWith('sess_'));
 props[key] = JSON.stringify({ ...JSON.parse(props[key]), expires: Date.now() - 1 });
 check('expired session rejected', !post({ action: 'getAppData', args: [], session: s4 }).ok);
+{
+  // Using a session pushes its end date back (only when it's getting old, to save writes)
+  const s5 = post({ action: 'login', args: [{ idToken: 'good', nonce: 'n1' }] }).result.session;
+  const k5 = Object.keys(props).filter(k => k.startsWith('sess_')).find(k => JSON.parse(props[k]).expires > Date.now());
+  const fresh = JSON.parse(props[k5]).expires;
+  post({ action: 'getAppData', args: [], session: s5 });
+  check('fresh session not rewritten on every request', JSON.parse(props[k5]).expires === fresh);
+  props[k5] = JSON.stringify({ ...JSON.parse(props[k5]), expires: Date.now() + 5 * 86400000 });
+  check('old session still works', post({ action: 'getAppData', args: [], session: s5 }).ok);
+  check('using it renews it to 90 days', JSON.parse(props[k5]).expires > Date.now() + 89 * 86400000);
+  // Google can't say who the owner is for a moment: you stay signed in
+  const realSession = ctx.Session;
+  ctx.Session = { getEffectiveUser: () => ({ getEmail: () => '' }) };
+  check('blank owner from Google does not sign you out', post({ action: 'getAppData', args: [], session: s5 }).ok);
+  ctx.Session = { getEffectiveUser: () => { throw new Error('Service error'); } };
+  check('owner lookup error does not sign you out', post({ action: 'getAppData', args: [], session: s5 }).ok);
+  ctx.Session = realSession;
+  check('session still there afterwards', !!props[k5]);
+}
 check('doGet does not expose data', /API is running/.test(ctx.doGet().text));
 
 // Filing a slip: one Drive call, folder IDs remembered, slow way if a remembered folder is gone

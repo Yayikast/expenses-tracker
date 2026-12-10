@@ -2847,6 +2847,8 @@ function saveSettingsNow() {
 async function boot() {
   applyTheme(getTheme());
   readQueue();
+  // Ask the browser not to clear this app's storage (where your sign-in is kept) when the phone runs low on space
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) { /* not supported */ }
   try {
     // When set to System, redraw if the phone switches between light and dark
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (getTheme() === 'system') render(); });
