@@ -292,7 +292,7 @@ const ICONS = {
   cart: '<path d="M3 4h2.2l2.3 11h10l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
   receipt: '<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   gradcap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/>',
-  game: '<path d="M6.5 7h11a4 4 0 0 1 4 3.6l.5 5.4a3 3 0 0 1-5.3 2.2L14.8 16H9.2l-1.9 2.2A3 3 0 0 1 2 16l.5-5.4A4 4 0 0 1 6.5 7z"/><path d="M6.5 11.5h4M8.5 9.5v4"/><circle cx="15.5" cy="10.5" r=".9"/><circle cx="17.5" cy="12.8" r=".9"/>',
+  game: '<path d="M7 5.5h10a4.5 4.5 0 0 1 4.4 3.8l1 6.6a3.2 3.2 0 0 1-5.6 2.6L14.5 16h-5l-2.3 2.5a3.2 3.2 0 0 1-5.6-2.6l1-6.6A4.5 4.5 0 0 1 7 5.5z"/><path d="M7 9.5v4M5 11.5h4"/><circle cx="15.5" cy="10" r="1"/><circle cx="17.8" cy="12.6" r="1"/>',
   house: '<path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 20.5V15h4v5.5"/>',
   washer: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 7.5h16"/><circle cx="12" cy="14.2" r="4"/><circle cx="7.5" cy="5.3" r=".6"/><circle cx="9.8" cy="5.3" r=".6"/>',
   heartbeat: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2C3.2 14 12 20 12 20s8.8-6 8.8-11.4z"/><path d="M6.5 12h3l1.5-2.5 2 5 1.5-2.5h3"/>',
@@ -329,6 +329,16 @@ const ICONS = {
   heart: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2C3.2 14 12 20 12 20s8.8-6 8.8-11.4z"/>',
   camera: '<path d="M4 8a1.5 1.5 0 0 1 1.5-1.5h2.2L9.2 4h5.6l1.5 2.5h2.2A1.5 1.5 0 0 1 20 8v10a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><circle cx="12" cy="12.8" r="3.3"/>',
   ball: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.3 3.8 5.2 3.8 8.5s-1.3 6.2-3.8 8.5M12 3.5C9.5 5.8 8.2 8.7 8.2 12s1.3 6.2 3.8 8.5"/>',
+  printer: '<path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/><path d="M17 12h.01"/>',
+  droplet: '<path d="M12 3c3.5 4.2 6.5 7.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 10.6 8.5 7.2 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
+  headphones: '<path d="M4 16v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/>',
+  bag: '<path d="M5 8h14l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>',
+  popcorn: '<path d="M6 9.5h12l-1.8 10.7a1 1 0 0 1-1 .8H8.8a1 1 0 0 1-1-.8z"/><path d="M10 9.5 10.6 21M14 9.5 13.4 21"/><path d="M6.5 9.5a2.5 2.5 0 0 1 2-4.3 3 3 0 0 1 5.5-1 2.7 2.7 0 0 1 3.7 3 2.3 2.3 0 0 1-.2 2.3"/>',
+  cake: '<path d="M4 20.5h16M5 20.5v-7a1.5 1.5 0 0 1 1.5-1.5h11a1.5 1.5 0 0 1 1.5 1.5v7"/><path d="M5 15.5c1.2 1 2.3 1 3.5 0s2.3-1 3.5 0 2.3 1 3.5 0 2.3-1 3.5 0"/><path d="M12 12V9M12 6.5c-.9-.8-.9-2 0-3 .9 1 .9 2.2 0 3z"/>',
+  flower: '<path d="M7 4.5 9.5 6.5 12 3.5l2.5 3 2.5-2V9a5 5 0 0 1-10 0z"/><path d="M12 14v7M12 19c-2.5 0-4.5-1.5-5-4 2.5 0 4.5 1.5 5 4zM12 17.5c2.2 0 3.8-1.2 4.3-3.3-2.2 0-3.8 1.2-4.3 3.3z"/>',
+  umbrella: '<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v6.5a2 2 0 0 1-4 0M12 3v.5"/>',
+  icecream: '<path d="M7 10.5 12 21.5l5-11"/><path d="M6.5 10.5a5.5 5.5 0 1 1 11 0z"/>',
+  star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   // not for categories
   handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a3 3 0 0 0-4.2 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a4.3 4.3 0 0 1 4.8-.9l.6.3a3 3 0 0 0 2 .2L21 5"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1.4 1.4 0 0 0 2-2M3 4h8"/>',
   transfer: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
@@ -343,14 +353,15 @@ const ICONS = {
   folder: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>'
 };
 /** Icons you can pick for a category, in this order. */
-const CAT_ICON_KEYS = ['fork', 'bowl', 'coffee', 'cocktail', 'cupcake', 'basket', 'train', 'bus', 'motorbike', 'car', 'fuel', 'plane',
-  'cart', 'shirt', 'sparkles', 'scissors', 'receipt', 'bolt', 'phone', 'wifi', 'laptop', 'house', 'washer', 'plant',
-  'heartbeat', 'pill', 'tooth', 'dumbbell', 'ball', 'gradcap', 'book', 'game', 'mic', 'music', 'clapper', 'ticket',
-  'camera', 'gift', 'heart', 'paw', 'tag', 'wallet', 'banknote', 'coins'];
+const CAT_ICON_KEYS = ['fork', 'bowl', 'coffee', 'cocktail', 'cupcake', 'cake', 'icecream', 'popcorn', 'basket',
+  'train', 'bus', 'motorbike', 'car', 'fuel', 'plane', 'cart', 'bag', 'shirt', 'sparkles', 'scissors', 'flower',
+  'receipt', 'bolt', 'droplet', 'phone', 'wifi', 'laptop', 'printer', 'house', 'washer', 'plant', 'umbrella',
+  'heartbeat', 'pill', 'tooth', 'dumbbell', 'ball', 'gradcap', 'book', 'game', 'mic', 'headphones', 'music',
+  'clapper', 'ticket', 'camera', 'gift', 'heart', 'star', 'paw', 'tag', 'wallet', 'banknote', 'coins'];
 // Older categories saved an emoji; show the matching icon instead
 const EMOJI_ICON = { '🍜': 'fork', '🍔': 'fork', '🍱': 'fork', '🧋': 'coffee', '☕': 'coffee', '🍰': 'cupcake', '🍩': 'cupcake', '🚇': 'train',
   '🚕': 'car', '🚗': 'car', '✈️': 'plane', '🛍️': 'cart', '🛒': 'cart', '👕': 'shirt', '🧾': 'receipt', '💡': 'bolt', '📱': 'phone',
-  '🏠': 'house', '🏡': 'house', '🧺': 'washer', '💊': 'heartbeat', '🏥': 'heartbeat', '📚': 'gradcap', '🎓': 'gradcap', '🎬': 'game', '🎤': 'mic', '🍺': 'cocktail', '🍹': 'cocktail', '🍲': 'bowl', '🚌': 'bus', '🛵': 'motorbike', '⛽': 'fuel', '💻': 'laptop', '✂️': 'scissors', '💄': 'sparkles', '🦷': 'tooth', '🌱': 'plant', '📷': 'camera', '⚽': 'ball', '🎟️': 'ticket', '❤️': 'heart',
+  '🏠': 'house', '🏡': 'house', '🧺': 'washer', '💊': 'heartbeat', '🏥': 'heartbeat', '📚': 'gradcap', '🎓': 'gradcap', '🎬': 'game', '🎤': 'mic', '🍺': 'cocktail', '🍹': 'cocktail', '🍲': 'bowl', '🚌': 'bus', '🛵': 'motorbike', '⛽': 'fuel', '💻': 'laptop', '✂️': 'scissors', '💄': 'sparkles', '🦷': 'tooth', '🌱': 'plant', '📷': 'camera', '⚽': 'ball', '🎟️': 'ticket', '❤️': 'heart', '🖨️': 'printer', '💧': 'droplet', '🎧': 'headphones', '👜': 'bag', '🍿': 'popcorn', '🎂': 'cake', '🌸': 'flower', '☂️': 'umbrella', '🍦': 'icecream', '⭐': 'star',
   '🎮': 'game', '🎵': 'music', '🎁': 'gift', '🐶': 'paw', '🐱': 'paw', '📦': 'tag', '🏷️': 'tag', '💰': 'wallet', '💵': 'banknote', '🪙': 'coins' };
 const NAME_ICON = [[/food|meal|eat|อาหาร/i, 'fork'], [/drink|coffee|tea|cafe|เครื่องดื่ม/i, 'coffee'], [/dessert|snack|sweet|ขนม/i, 'cupcake'],
   [/transport|travel|bts|mrt|เดินทาง/i, 'train'], [/shop/i, 'cart'], [/bill|util/i, 'receipt'], [/educ|school|study|course/i, 'gradcap'],
