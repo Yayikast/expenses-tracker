@@ -844,6 +844,75 @@ function monthTotals(key) {
   return { spent: r2(spent), income: r2(income), byCat };
 }
 
+/* ---------- Daily spending calendar (colored like a GitHub contribution graph) ---------- */
+/** Spending per day of a month: Map 'YYYY-MM-DD' -> amount. Expenses only, like the monthly total (split bills count in full). */
+function dailySpent(key) {
+  const days = new Map();
+  txs().forEach(t => {
+    if (t.type !== 'expense' || monthOf(t.date) !== key) return;
+    days.set(t.date, Math.round(((days.get(t.date) || 0) + (Number(t.amount) || 0)) * 100) / 100);
+  });
+  return days;
+}
+
+/**
+ * Shade 0 (nothing spent) to 4 (your biggest days). Like GitHub, the days you spent anything are split
+ * into quarters, so one huge day doesn't make every other day look pale.
+ */
+function heatLevels(days) {
+  const amounts = [...days.values()].filter(v => v > 0).sort((a, b) => a - b);
+  const at = q => amounts[Math.min(amounts.length - 1, Math.floor(q * amounts.length))];
+  const cuts = [at(0.25), at(0.5), at(0.75)];
+  return v => !(v > 0) ? 0 : v < cuts[0] ? 1 : v < cuts[1] ? 2 : v < cuts[2] ? 3 : 4;
+}
+
+function calendarHtml(key) {
+  const days = dailySpent(key);
+  const level = heatLevels(days);
+  const [y, m] = key.split('-').map(Number);
+  const count = new Date(y, m, 0).getDate();
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;   // weeks start on Monday
+  const now = today();
+  let cells = '<span class="cal-blank"></span>'.repeat(lead);
+  for (let d = 1; d <= count; d++) {
+    const date = `${key}-${pad2(d)}`;
+    const v = days.get(date) || 0;
+    const future = date > now && !v;   // a future day with something dated on it still shows (and opens)
+    const cls = ['cal-day', 'heat-' + level(v), date === now ? 'is-today' : '', future ? 'is-future' : ''].filter(Boolean).join(' ');
+    cells += future
+      ? `<span class="${cls}">${d}</span>`
+      : `<button class="${cls}" data-day="${date}" aria-label="${esc(dayLabel(date))}: ${v ? money(v) : 'nothing spent'}">${d}</button>`;
+  }
+  let top = null;
+  days.forEach((v, date) => { if (!top || v > top.v) top = { date, v }; });
+  const spentDays = [...days.values()].filter(v => v > 0).length;
+  return `
+    <div class="card-head"><h3>Daily spending</h3><span class="small muted">tap a day</span></div>
+    <div class="cal-grid cal-week">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(w => `<span>${w}</span>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+    <div class="cal-foot">
+      <span class="small muted">${top ? `${spentDays} day${spentDays === 1 ? '' : 's'} with spending · most on ${esc(shortDate(top.date))}, <b class="num">${money(top.v)}</b>` : 'Nothing spent this month'}</span>
+      <span class="cal-legend" aria-hidden="true">Less${[0, 1, 2, 3, 4].map(i => `<i class="heat-${i}"></i>`).join('')}More</span>
+    </div>`;
+}
+
+/** Everything on one day, with that day's spending at the top. */
+function openDay(date) {
+  const list = sortTx(txs().filter(t => t.date === date));
+  const spent = dailySpent(monthOf(date)).get(date) || 0;
+  const sheet = openSheet({
+    title: dayLabel(date),
+    count: spent ? `${money(spent)} spent` : '',
+    body: list.length
+      ? `<div class="tx-list">${list.map(txRow).join('')}</div>`
+      : `<div class="card empty"><span class="big-emoji">🌿</span>Nothing recorded on this day.</div>`
+  });
+  sheet.body.addEventListener('click', e => {
+    const tx = e.target.closest('[data-tx]');
+    if (tx) { sheet.close(); openDetail(tx.dataset.tx); }
+  });
+}
+
 const CAT_TOP = 5;
 let catsOpen = false;   // "Spending by category": showing all categories?
 
@@ -1069,6 +1138,8 @@ function renderHome() {
 
     ${recCard}
     ${friendsCard}
+
+    ${!empty ? `<div class="card cal-card">${calendarHtml(key)}</div>` : ''}
 
     ${empty ? `
       <div class="card empty">
@@ -2279,6 +2350,8 @@ function wireEvents() {
     if (tx) return openDetail(tx.dataset.tx);
     const m = e.target.closest('[data-month]');
     if (m) { S.month = addMonths(S.month, Number(m.dataset.month)); return renderHome(); }
+    const day = e.target.closest('[data-day]');
+    if (day) return openDay(day.dataset.day);
     const g = e.target.closest('[data-go]');
     if (g) return go(g.dataset.go);
     const person = e.target.closest('[data-person]');
