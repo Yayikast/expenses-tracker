@@ -255,5 +255,31 @@ props[key] = JSON.stringify({ ...JSON.parse(props[key]), expires: Date.now() - 1
 check('expired session rejected', !post({ action: 'getAppData', args: [], session: s4 }).ok);
 check('doGet does not expose data', /API is running/.test(ctx.doGet().text));
 
+// Filing a slip: one Drive call, folder IDs remembered, slow way if a remembered folder is gone
+{
+  const qr = n => '0046000600000101030250225KSA000000009515604' + n + '5102TH9104F69B';
+  const slip = (n, date) => {
+    ctx.payload = { base64: 'x', mimeType: 'image/jpeg', qrText: qr(n) };
+    const r = run('readSlip_(payload)');
+    ctx.input = { type: 'expense', amount: 99, category: 'Food', payee: 'Shop', date, time: '10:00', source: 'slip', slip_ref: r.draft.ref, slipFileId: r.fileId, requestId: 'req_' + n };
+    return { r, t: run('saveTransaction_(input)') };
+  };
+  const before = server.driveUpdates();
+  const a = slip('90001ac', '2026-11-05');
+  check('slip filed with one Drive call', server.driveUpdates() === before + 1 && files[a.r.fileId].parent === 'ROOT/2026-11' && files[a.r.fileId].name === '2026-11-05_1000_99.00_Shop.jpg', files[a.r.fileId]);
+  check('slip link built from the file id', a.t.slip_url === 'https://drive.google.com/file/d/' + a.r.fileId + '/view');
+  check('month folder id remembered', props['folder_2026-11'] === 'ROOT/2026-11' && props['folder__pending'] === 'ROOT/_pending', [props['folder_2026-11'], props['folder__pending']]);
+
+  const again = run('saveTransaction_(input)');
+  check('resent card does not file the slip again', again.id === a.t.id && server.driveUpdates() === before + 1 && again.slip_url === a.t.slip_url);
+
+  props['folder_2026-12'] = 'ROOT/deleted-folder';
+  const b = slip('90002ac', '2026-12-01');
+  check('remembered folder gone: filed the slow way', files[b.r.fileId].parent === 'ROOT/2026-12' && files[b.r.fileId].name === '2026-12-01_1000_99.00_Shop.jpg', files[b.r.fileId]);
+  check('stale folder id forgotten', !props['folder_2026-12'], props['folder_2026-12']);
+  slip('90003ac', '2026-12-02');
+  check('next slip uses the fast way again', props['folder_2026-12'] === 'ROOT/2026-12');
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

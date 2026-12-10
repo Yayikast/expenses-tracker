@@ -63,7 +63,9 @@ function saveTransaction_(input) {
       }
     }
 
-    if (input.slipFileId) {
+    if (input.slipFileId && existing && fileIdFromUrl_(existing.slip_url) === input.slipFileId) {
+      tx.slip_url = existing.slip_url;   // an earlier attempt already filed this slip
+    } else if (input.slipFileId) {
       tx.slip_url = fileSlip_(input.slipFileId, tx);
     } else if (existing) {
       tx.slip_url = existing.slip_url;

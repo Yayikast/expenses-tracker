@@ -87,15 +87,41 @@ function ocrImage_(blob, folderId) {
   }
 }
 
-/** Moves a pending slip into its month folder and gives it a readable name. */
+/**
+ * Moves a pending slip into its month folder and gives it a readable name.
+ * Fast way: ONE Drive call (rename + move together), with the folder IDs remembered in Script Properties.
+ * If that fails (e.g. you deleted a remembered folder), it forgets the IDs and does it the slow, sure way.
+ */
 function fileSlip_(fileId, tx) {
-  var file = DriveApp.getFileById(fileId);
-  var month = monthFolder_(tx.date.slice(0, 7));
+  var month = tx.date.slice(0, 7);
   var name = [tx.date, (tx.time || '').replace(':', ''), tx.amount.toFixed(2), tx.payee || tx.person || tx.type]
     .filter(String).join('_').replace(/[\\\/:*?"<>|]/g, '').slice(0, 120) + '.jpg';
-  file.setName(name);
-  file.moveTo(month);
-  return file.getUrl();
+  try {
+    Drive.Files.update({ name: name }, fileId, null,
+      { addParents: folderId_(month), removeParents: folderId_(CONFIG.PENDING_FOLDER_NAME), fields: 'id' });
+  } catch (e) {
+    forgetFolderId_(month);
+    forgetFolderId_(CONFIG.PENDING_FOLDER_NAME);
+    var file = DriveApp.getFileById(fileId);
+    file.setName(name);
+    file.moveTo(childFolder_(month));
+  }
+  return 'https://drive.google.com/file/d/' + fileId + '/view';
+}
+
+/** ID of a folder inside the slips folder (a month, or _pending), looked up in Drive only the first time. */
+function folderId_(name) {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('folder_' + name);
+  if (!id) {
+    id = childFolder_(name).getId();
+    props.setProperty('folder_' + name, id);
+  }
+  return id;
+}
+
+function forgetFolderId_(name) {
+  PropertiesService.getScriptProperties().deleteProperty('folder_' + name);
 }
 
 function rootFolder_() {
@@ -109,7 +135,6 @@ function childFolder_(name) {
 }
 
 function pendingFolder_() { return childFolder_(CONFIG.PENDING_FOLDER_NAME); }
-function monthFolder_(yyyyMm) { return childFolder_(yyyyMm); }
 
 function fileIdFromUrl_(url) {
   var m = String(url || '').match(/\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/);

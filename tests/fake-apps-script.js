@@ -52,7 +52,17 @@ function createServer() {
       setSpreadsheetTimeZone() {}, getSheets: () => Object.values(sheets), deleteSheet: s => delete sheets[s.name] }),
       newDataValidation: () => { const b = { requireValueInList: () => b, requireValueInRange: () => b, requireNumberGreaterThan: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; } },
     DriveApp: { getFolderById: () => folders.ROOT, getFileById: id => files[id] },
-    Drive: { Files: { create: () => { const f = folders.ROOT.createFile(); return { id: f.id }; } } },
+    Drive: { Files: {
+      create: () => { const f = folders.ROOT.createFile(); return { id: f.id }; },
+      // Like the real API: fails if the file or the new folder doesn't exist, or the file isn't in removeParents
+      update: (res, id, media, opts) => {
+        const f = files[id];
+        if (!f || f.parent !== opts.removeParents || !Object.values(folders).some(x => x.getId() === opts.addParents)) throw new Error('File not found: ' + id);
+        driveUpdates++;
+        f.name = res.name;
+        f.parent = opts.addParents;
+        return { id };
+      } } },
     DocumentApp: { openById: () => ({ getBody: () => ({ getText: () => ocrText }) }) },
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
@@ -79,6 +89,7 @@ function createServer() {
   const props = {};
   const tokens = {};
   const triggers = [];
+  let driveUpdates = 0;
   const cache = {};
   ctx.CacheService = { getScriptCache: () => ({
     get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) };
@@ -91,6 +102,7 @@ function createServer() {
   const run = code => vm.runInContext(code, ctx);
   return {
     ctx, run, sheets, files, folders, props, tokens, cache, triggers,
+    driveUpdates: () => driveUpdates,
     setOcr: t => { ocrText = t; },
     post: body => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
   };
