@@ -63,6 +63,10 @@ function createServer() {
       newBlob: () => ({}), base64Decode: () => [], base64Encode: () => 'AAA'
     },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    ScriptApp: {
+      getProjectTriggers: () => triggers.map(fn => ({ getHandlerFunction: () => fn })),
+      newTrigger: fn => { const b = { timeBased: () => b, everyDays: () => b, atHour: () => b, create: () => { triggers.push(fn); } }; return b; }
+    },
     Logger: { log() {} }, MimeType: {},
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ text: t, setMimeType() { return this; } }) },
     PropertiesService: { getScriptProperties: () => ({
@@ -74,6 +78,7 @@ function createServer() {
   };
   const props = {};
   const tokens = {};
+  const triggers = [];
   const cache = {};
   ctx.CacheService = { getScriptCache: () => ({
     get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) };
@@ -85,7 +90,7 @@ function createServer() {
     vm.runInContext(fs.readFileSync(path.join(root, 'src', f), 'utf8'), ctx, { filename: f });
   const run = code => vm.runInContext(code, ctx);
   return {
-    ctx, run, sheets, files, folders, props, tokens, cache,
+    ctx, run, sheets, files, folders, props, tokens, cache, triggers,
     setOcr: t => { ocrText = t; },
     post: body => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
   };

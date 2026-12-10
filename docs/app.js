@@ -1968,6 +1968,7 @@ function openDetail(id) {
     t.method ? ['Method', t.method] : null,
     t.note ? ['Note', t.note] : null,
     t.slip_ref ? ['Slip ref', t.slip_ref] : null,
+    t.source === 'slip' && !t.slip_url ? ['Slip image', 'Removed (only recent slips are kept)'] : null,
     t.recurring ? ['Monthly', recLabel(t.recurring)] : null,
     ['Added', `${t.source === 'slip' ? 'From slip' : t.source === 'recurring' ? 'Marked ' + (t.type === 'income' ? 'received' : 'paid') : 'Manually'}${t.created_at ? ' · ' + t.created_at.slice(0, 16) : ''}`]
   ].filter(Boolean);

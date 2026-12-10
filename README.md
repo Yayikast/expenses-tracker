@@ -90,6 +90,8 @@ On GitHub: repo **Settings → Pages → Build and deployment**: Source **Deploy
 
 **Category guessing:** every time you save a payee with a category, the app remembers it (`PayeeRules` tab), so the next slip from the same shop is categorised automatically.
 
+**Old slip images:** once a day, slip images are moved to the Drive trash unless they were saved in the last 60 days or are among your newest 150 slips. The transaction stays (and duplicate checks still work, they use the reference number); only the image goes. Drive empties its trash after 30 days. Change the numbers at the bottom of `src/slip.gs`.
+
 **Duplicates:** uploading the same slip twice shows a warning. The check uses the slip's reference number, or date + time + amount when there's no reference.
 
 **Lending doesn't count as spending.** Lend, borrow and transfer (between your own accounts) are kept out of the monthly totals.
@@ -141,7 +143,7 @@ All in `src/parsers.gs`:
 ## Development
 
 ```bash
-npm test                 # parser + server + sign-in tests (no Google needed)
+npm test                 # parser + server + sign-in + slip clean-up tests (no Google needed)
 npm run build-preview    # dev/out/index.html with a fake back-end, to try the screens (the QA circle switches test data)
 ```
 

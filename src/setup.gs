@@ -31,8 +31,15 @@ function setup() {
   ensureSummaryTab_();
   removeEmptyDefaultTab_();
   pendingFolder_();
+  ensureDailyCleanup_();
 
   Logger.log('Setup done. Sheet: ' + ss.getUrl());
+}
+
+/** Turns on the daily clean-up of old slip images (slip.gs). Running setup again doesn't add a second one. */
+function ensureDailyCleanup_() {
+  var on = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'cleanOldSlips'; });
+  if (!on) ScriptApp.newTrigger('cleanOldSlips').timeBased().everyDays(1).atHour(3).create();
 }
 
 function ensureTab_(key) {

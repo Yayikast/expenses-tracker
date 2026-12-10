@@ -115,3 +115,49 @@ function fileIdFromUrl_(url) {
   var m = String(url || '').match(/\/d\/([A-Za-z0-9_-]{20,})|[?&]id=([A-Za-z0-9_-]{20,})/);
   return m ? (m[1] || m[2]) : '';
 }
+
+/* ------------------------------------------------------------------ */
+/* Old slip images                                                     */
+/* ------------------------------------------------------------------ */
+
+var SLIP_KEEP_DAYS = 60;     // slip images saved in the last 60 days are kept...
+var SLIP_KEEP_NEWEST = 150;  // ...and so are the newest 150 slips, however old
+
+/**
+ * Runs by itself once a day (setup() turns it on). Older slip images go to the Drive trash,
+ * which Drive empties after 30 days. The transactions stay; only their slip link is cleared.
+ * "Saved" means when you saved the slip in the app (created_at), not the date printed on it.
+ * Returns how many images were removed.
+ */
+function cleanOldSlips() {
+  return withLock_(function () {
+    var sh = sheet_('transactions');
+    var last = sh.getLastRow();
+    if (last < 2) return 0;
+    var h = TABLES.transactions.headers;
+    function column(name) { return sh.getRange(2, h.indexOf(name) + 1, last - 1, 1); }
+    var urlRange = column('slip_url');
+    var urls = urlRange.getValues();
+    var created = column('created_at').getValues();
+    var dates = column('date').getValues();
+
+    var slips = [];
+    for (var i = 0; i < urls.length; i++) {
+      if (!fileIdFromUrl_(urls[i][0])) continue;
+      slips.push({ i: i, when: String(fromCell_('created_at', created[i][0]) || fromCell_('date', dates[i][0]) || '') });
+    }
+    // Newest first (rows lower down were added later, so they win a tie)
+    slips.sort(function (a, b) { return a.when < b.when ? 1 : a.when > b.when ? -1 : b.i - a.i; });
+
+    var cutoff = formatDate_(new Date(Date.now() - SLIP_KEEP_DAYS * 24 * 3600 * 1000), 'yyyy-MM-dd HH:mm:ss');
+    var removed = 0;
+    slips.forEach(function (s, rank) {
+      if (rank < SLIP_KEEP_NEWEST || s.when >= cutoff) return;
+      try { DriveApp.getFileById(fileIdFromUrl_(urls[s.i][0])).setTrashed(true); } catch (e) { /* already gone */ }
+      urls[s.i][0] = '';
+      removed++;
+    });
+    if (removed) urlRange.setValues(urls);
+    return removed;
+  });
+}
