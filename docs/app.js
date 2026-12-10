@@ -1124,6 +1124,8 @@ function renderHome() {
       <button class="icon-btn" data-month="1" aria-label="Next month" ${isLatest ? 'disabled' : ''}><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
 
+    ${failedCardHtml()}
+
     <div class="card hero">
       <div class="label">Spent in ${monthLabel(key, true)}</div>
       <div class="big num">${money(cur.spent)}</div>
@@ -1241,7 +1243,7 @@ function txRow(t) {
     <span class="tx-ico" style="background:${ic.color}22">${esc(ic.emoji)}</span>
     <span class="tx-main">
       <span class="tx-title">${esc(txTitle(t))}</span>
-      <span class="tx-sub">${t.recurring ? '🔁 ' : ''}${esc(sub)}${t.slip_url ? ' · 📎' : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
+      <span class="tx-sub">${t._saving ? '⏳ Saving · ' : ''}${t.recurring ? '🔁 ' : ''}${esc(sub)}${t.slip_url ? ' · 📎' : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
     </span>
     <span class="tx-amt num t-${t.type}">${money(t.amount, { sign: TYPE[t.type].sign })}</span>
   </button>`;
@@ -1544,6 +1546,7 @@ function openAddMenu() {
 /**
  * initial: transaction fields to pre-fill
  * opts.slip: { fileId, previewUrl, duplicate, ocrError, draft, count ("2 of 5"), hasNext }
+ * opts.error: a message (HTML) to show at the top, e.g. why Google refused it last time
  * Resolves with 'saved' | 'skipped' | 'cancel'
  */
 function openEditor(initial = {}, opts = {}) {
@@ -1578,14 +1581,11 @@ function openEditor(initial = {}, opts = {}) {
     if (!isEdit && f.cats.length === 1) f.catGuessed = true;
     if (!f.cats.length && f.payee) { const g = guessCategory(f.payee); if (g) { f.cats = [g]; f.catGuessed = true; } }
     let result = 'cancel';
-    let saving = false;
     let allowDuplicate = false;
     // One id per card: if a save is sent twice (lost reply, second tap), the server updates the same row
     const requestId = 'r_' + randomString();
     // Set only from what the server says is really saved: 'ref' = same slip already saved, 'datetime' = possible duplicate
     let dupState = slip && slip.duplicate ? { match: slip.duplicate.match || 'ref', tx: slip.duplicate } : null;
-    // True when a save was sent but we never heard back, so we don't know if it went through
-    let uncertain = false;
 
     const title = slip ? 'Check slip' : isEdit ? 'Edit' : (isFriend(f.type) ? 'Lend or borrow' : 'Add');
     const sheet = openSheet({
@@ -1593,9 +1593,7 @@ function openEditor(initial = {}, opts = {}) {
       count: slip ? slip.count || '' : '',
       body: '',
       foot: '',
-      canDismiss: () => !saving,
       onClose: reason => {
-        if (uncertain && result !== 'saved') resyncAfterUnknownSave(slip);
         resolve(reason === 'dismiss' && slip ? 'cancel' : result);
       }
     });
@@ -1605,7 +1603,7 @@ function openEditor(initial = {}, opts = {}) {
       const d = slip.draft || {};
       return `
         <div class="slip-strip">
-          <img class="slip-thumb" src="${esc(slip.previewUrl)}" alt="Slip">
+          ${slip.previewUrl ? `<img class="slip-thumb" src="${esc(slip.previewUrl)}" alt="Slip">` : ''}
           <div class="slip-meta">
             <b>${esc(d.bank || 'Unknown bank')}</b>
             ${d.ref ? `Ref ${esc(String(d.ref).slice(-10))}` : 'No reference found'}<br>
@@ -1780,7 +1778,7 @@ function openEditor(initial = {}, opts = {}) {
     /** Save stays locked (and says why) until a split adds up exactly. */
     function updateSaveButton() {
       const save = $('[data-save]', sheet.foot);
-      if (!save || saving) return;
+      if (!save) return;
       const reason = splitBlockReason();
       save.disabled = !!reason;
       save.textContent = reason || save.dataset.label;
@@ -1814,12 +1812,6 @@ function openEditor(initial = {}, opts = {}) {
       wireFoot();
       updateSaveButton();
     }
-    /** While saving, every button in the footer is locked and the sheet can't be closed. */
-    function setBusy(on) {
-      $$('button', sheet.foot).forEach(b => { b.disabled = on; });
-      const save = $('[data-save]', sheet.foot);
-      if (on && save) save.textContent = 'Saving…';
-    }
     function redrawPart() {
       $('#ed-type', sheet.body).innerHTML = typeSection();
       $('#ed-details', sheet.body).innerHTML = detailsSection();
@@ -1833,7 +1825,7 @@ function openEditor(initial = {}, opts = {}) {
         onSave();
       });
       const skip = $('[data-skip]', sheet.foot);
-      if (skip) skip.addEventListener('click', () => { if (saving) return; result = 'skipped'; sheet.close('skip'); });
+      if (skip) skip.addEventListener('click', () => { result = 'skipped'; sheet.close('skip'); });
     }
 
     sheet.body.addEventListener('input', e => {
@@ -1923,8 +1915,8 @@ function openEditor(initial = {}, opts = {}) {
       }
     }
 
-    async function onSave() {
-      if (saving) return;
+    /** Closes the card straight away; Google gets the save in the background (see queueSave). */
+    function onSave() {
       $('#ed-error', sheet.body).innerHTML = '';
       const dupBox = $('#ed-dup', sheet.body);
       if (dupBox) dupBox.innerHTML = dupBanner();
@@ -1936,58 +1928,29 @@ function openEditor(initial = {}, opts = {}) {
       if (splitProblem) return fail(esc(splitProblem) + '. The category amounts must add up to the total.');
       const splits = isSplit() ? f.cats.map(c => ({ category: c, amount: toSatang(f.splitAmt[c]) / 100 })) : [];
 
-      saving = true;
-      setBusy(true);
-      try {
-        const payload = {
-          id: f.id, type: f.type, amount, category: splits.length ? 'Split' : (f.cats[0] || ''), splits, payee: f.payee.trim(), person: f.person.trim(),
-          note: f.note.trim(), date: f.date, time: f.time, account: f.account, method: f.method,
-          source: slip ? 'slip' : (initial.source || 'manual'), slip_ref: f.slip_ref,
-          slipFileId: slip ? slip.fileId : '', requestId, allowDuplicate,
-          recurring: (() => { const t = recTarget(); return t && !f.recOff ? t.tag : ''; })()
-        };
-        const saved = await api('saveTransaction', payload);
-        // Confirmed by the server: show it straight away
-        upsertTx(saved);
-        learnLocally(saved);
-        if (f.account) store.set('lastAccount', f.account);
-        uncertain = false;
-        result = 'saved';
-        saving = false;
-        // Show the month the transaction belongs to, so it's visible straight away
-        if (monthOf(saved.date) <= thisMonth()) S.month = monthOf(saved.date);
-        toast(isEdit ? 'Changes saved' : `Saved ${money(saved.amount)}`);
-        sheet.close('saved');
-        render();
-      } catch (err) {
-        saving = false;
-        if (err.code === 'RECURRING_TAKEN') {
-          // That month is already recorded by another transaction: save this one without the link?
-          if (err.data && err.data.id) { upsertTx(err.data); render(); }
-          f.recOff = true; updateRec();
-          renderFoot();
-          fail(`<span><b>That month is already recorded</b> (${money(err.data && err.data.amount)} on ${esc(err.data && err.data.date || '')}). The link is now off. Tap <b>Save</b> to save this as a separate transaction.</span>`);
-        } else if (err.code === 'DUPLICATE') {
-          // The server found this slip already saved. Show that saved transaction in the app too.
-          dupState = { match: 'ref', tx: err.data || {} };
-          allowDuplicate = false;
-          if (err.data && err.data.id) { upsertTx(err.data); render(); }
-          const box = $('#ed-dup', sheet.body);
-          if (box) box.innerHTML = dupBanner(); else fail(esc(err.message));
-          box && box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-          renderFoot();
-        } else if (isUnknownOutcome(err)) {
-          uncertain = true;
-          renderFoot();
-          fail(`<span><b>Not sure it saved.</b> ${esc(err.message)} Tap <b>Save</b> again: it won't be added twice.</span>`);
-        } else {
-          renderFoot();
-          fail(esc(err.message));
-        }
-      }
+      const payload = {
+        id: f.id, type: f.type, amount, category: splits.length ? 'Split' : (f.cats[0] || ''), splits, payee: f.payee.trim(), person: f.person.trim(),
+        note: f.note.trim(), date: f.date, time: f.time, account: f.account, method: f.method,
+        source: slip ? 'slip' : (initial.source || 'manual'), slip_ref: f.slip_ref,
+        slipFileId: slip ? slip.fileId : '', requestId, allowDuplicate,
+        recurring: (() => { const t = recTarget(); return t && !f.recOff ? t.tag : ''; })()
+      };
+      queueSave({
+        payload,
+        before: isEdit ? JSON.parse(JSON.stringify(initial)) : null,
+        slip: slip ? { fileId: slip.fileId, draft: slip.draft, ocrError: slip.ocrError, duplicate: slip.duplicate, previewUrl: slip.previewUrl } : null
+      });
+      if (f.account) store.set('lastAccount', f.account);
+      result = 'saved';
+      // Show the month the transaction belongs to, so it's visible straight away
+      if (monthOf(payload.date) <= thisMonth()) S.month = monthOf(payload.date);
+      if (!slip) toast(isEdit ? 'Changes saved' : `Saved ${money(amount)}`);
+      sheet.close('saved');
+      render();
     }
 
     draw();
+    if (opts.error) fail(opts.error);   // reopened from "Couldn't save" on Home
     if (!slip && !isEdit && f.amount === '') setTimeout(() => { const a = $('#f-amount', sheet.body); if (a) a.focus(); }, 280);
   });
 }
@@ -1999,25 +1962,127 @@ function upsertTx(t) {
   noteLocalChange();
 }
 
-function slipFileIdOf(url) {
-  const m = String(url || '').match(/\/d\/([A-Za-z0-9_-]{20,})/);
-  return m ? m[1] : '';
+/* ---------- Saving in the background ---------- */
+// Tapping Save closes the card at once (the next slip opens straight away); Google gets the saves one at
+// a time, in order. Each one waits on this device until Google confirms it, so a bad connection or closing
+// the app doesn't lose it, and sending it again never adds it twice (requestId, see saveTransaction_).
+// One that Google refuses (e.g. this slip is already saved) waits on Home under "Couldn't save".
+const QUEUE_KEY = 'et_save_queue';
+let saveQueue = [];        // { payload, before (an edit: the transaction as it was), slip, error }
+let queueRunning = false;
+let queueRetry = null;
+
+function readQueue() {
+  try { const q = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); saveQueue = Array.isArray(q) ? q : []; } catch (e) { saveQueue = []; }
+}
+function persistQueue() {
+  // The slip preview only lives in this page's memory, so it can't be kept for next time
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(saveQueue.map(q => ({ ...q, slip: q.slip && { ...q.slip, previewUrl: '' } })))); } catch (e) { /* ignore */ }
+}
+const queuedId = q => q.payload.id || 'tmp_' + q.payload.requestId;
+/** How a save that's still on its way looks in your lists. */
+function queuedTx(q) {
+  return { ...q.payload, id: queuedId(q), slip_url: q.before ? q.before.slip_url : '', created_at: q.before ? q.before.created_at : '', updated_at: '', _saving: true };
+}
+/** Puts saves still on their way on top of data just loaded from Google. */
+function overlayQueue(data) {
+  if (!data) return data;
+  saveQueue.filter(q => !q.error).forEach(q => {
+    const i = data.transactions.findIndex(x => x.id === queuedId(q));
+    if (i >= 0) data.transactions[i] = queuedTx(q); else data.transactions.push(queuedTx(q));
+  });
+  return data;
 }
 
-/**
- * A save was sent but we never got the answer, and the card was then closed.
- * Reload from the server so the app shows exactly what is stored.
- */
-async function resyncAfterUnknownSave(slip) {
+function queueSave(q) {
+  saveQueue.push(q);
+  persistQueue();
+  upsertTx(queuedTx(q));
+  learnLocally(q.payload);
+  runQueue();
+}
+
+async function runQueue() {
+  if (queueRunning || !S.data) return;
+  queueRunning = true;
+  clearTimeout(queueRetry);
   try {
-    const data = await api('getAppData');
-    S.data = data;
-    persistData();
-    render();
-    if (slip && data.transactions.some(t => slipFileIdOf(t.slip_url) === slip.fileId)) {
-      toast('That slip did get saved. It is in your list.');
+    let q;
+    while ((q = saveQueue.find(x => !x.error))) {
+      let saved;
+      try {
+        saved = await api('saveTransaction', q.payload);
+      } catch (err) {
+        if (isUnknownOutcome(err)) { queueRetry = setTimeout(runQueue, 5000); return; }   // try again soon
+        if (err.code === 'AUTH') return;                                                  // carries on after you sign in
+        q.error = { message: err.message, code: err.code || '', data: err.data || null };
+        persistQueue();
+        // Show what Google really has: the old version of an edit, and the transaction this one clashes with
+        S.data.transactions = S.data.transactions.filter(x => x.id !== queuedId(q));
+        if (q.before) S.data.transactions.push(q.before);
+        if (err.data && err.data.id) upsertTx(err.data); else noteLocalChange();
+        toast(`Couldn't save ${money(q.payload.amount)}: ${err.message}`, true);
+        render();
+        continue;
+      }
+      saveQueue = saveQueue.filter(x => x !== q);
+      persistQueue();
+      S.data.transactions = S.data.transactions.filter(x => x.id !== queuedId(q));
+      upsertTx(saved);
+      learnLocally(saved);
+      if (q.slip && q.slip.previewUrl) URL.revokeObjectURL(q.slip.previewUrl);
+      render();
     }
-  } catch (e) { /* keep showing what we have */ }
+  } finally {
+    queueRunning = false;
+  }
+}
+
+const failedSaves = () => saveQueue.filter(q => q.error);
+
+/** "Couldn't save" on Home: open it again with the reason shown, so you can change it or save it anyway. */
+function fixFailed(requestId) {
+  const q = failedSaves().find(x => x.payload.requestId === requestId);
+  if (!q) return;
+  const e = q.error;
+  const initial = { ...q.payload, recurring: e.code === 'RECURRING_TAKEN' ? '' : q.payload.recurring };
+  const slip = q.slip ? { ...q.slip, duplicate: e.code === 'DUPLICATE' ? { match: 'ref', ...(e.data || {}) } : q.slip.duplicate } : null;
+  openEditor(initial, { slip, error: esc(e.message) }).then(outcome => {
+    if (outcome === 'cancel') return;   // still waiting on Home
+    saveQueue = saveQueue.filter(x => x !== q);
+    persistQueue();
+    if (outcome === 'skipped' && slip && !q.payload.id) discardOne(slip);
+    render();
+  });
+}
+
+function discardFailed(requestId) {
+  const q = failedSaves().find(x => x.payload.requestId === requestId);
+  if (!q) return;
+  saveQueue = saveQueue.filter(x => x !== q);
+  persistQueue();
+  if (q.slip && !q.payload.id) discardOne(q.slip);
+  render();
+}
+
+function failedCardHtml() {
+  const list = failedSaves();
+  if (!list.length) return '';
+  return `
+    <div class="card failed-card">
+      <div class="card-head"><h3>⚠️ Couldn't save</h3></div>
+      ${list.map(q => `
+        <div class="failed-row">
+          <span class="tx-main">
+            <span class="tx-title">${esc(txTitle(q.payload))} · ${money(q.payload.amount)}</span>
+            <span class="tx-sub">${esc(q.error.message)}</span>
+          </span>
+          <span class="failed-actions">
+            <button class="btn btn-sm" data-failed-discard="${esc(q.payload.requestId)}">Discard</button>
+            <button class="btn btn-sm btn-primary" data-failed-fix="${esc(q.payload.requestId)}">Fix</button>
+          </span>
+        </div>`).join('')}
+    </div>`;
 }
 
 /* =====================================================================
@@ -2026,6 +2091,7 @@ async function resyncAfterUnknownSave(slip) {
 function openDetail(id) {
   const t = txs().find(x => x.id === id);
   if (!t) return;
+  if (t._saving) return toast('Still saving this one. Try again in a moment.');
   const ic = txIcon(t);
   const rows = [
     ['Type', isFriend(t.type) ? TYPE[t.type].short : TYPE[t.type].label],
@@ -2308,7 +2374,7 @@ async function startSlipFlow(files) {
       count: many ? `${pos + 1} of ${slips.length}${st.scanDone ? '' : '+'}` : '',
       hasNext: pos + 1 < slips.length || !st.scanDone } });
 
-    if (outcome === 'saved') { saved++; URL.revokeObjectURL(res.previewUrl); }
+    if (outcome === 'saved') saved++;
     else {
       discardOne(res);
       if (outcome === 'skipped') skipped++;
@@ -2344,6 +2410,9 @@ function wireEvents() {
   $$('.tab[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
   $('#btn-add').addEventListener('click', openAddMenu);
   $('#slip-input').addEventListener('change', e => startSlipFlow(e.target.files));
+  // Saves still waiting: send them as soon as the connection is back or the app is opened again
+  window.addEventListener('online', runQueue);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) runQueue(); });
 
   $('#main').addEventListener('click', e => {
     const tx = e.target.closest('[data-tx]');
@@ -2352,6 +2421,10 @@ function wireEvents() {
     if (m) { S.month = addMonths(S.month, Number(m.dataset.month)); return renderHome(); }
     const day = e.target.closest('[data-day]');
     if (day) return openDay(day.dataset.day);
+    const fix = e.target.closest('[data-failed-fix]');
+    if (fix) return fixFailed(fix.dataset.failedFix);
+    const drop = e.target.closest('[data-failed-discard]');
+    if (drop) return discardFailed(drop.dataset.failedDiscard);
     const g = e.target.closest('[data-go]');
     if (g) return go(g.dataset.go);
     const person = e.target.closest('[data-person]');
@@ -2466,7 +2539,7 @@ async function saveSettingsNow(btn) {
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
     const data = await api('saveSettings', { categories: d.categories, accounts: d.accounts });
-    S.data = { ...data, user: S.data && S.data.user };
+    S.data = overlayQueue({ ...data, user: S.data && S.data.user });
     noteLocalChange();
     draftSettings = null;
     toast('Settings saved');
@@ -2482,6 +2555,7 @@ async function saveSettingsNow(btn) {
  * ===================================================================== */
 async function boot() {
   applyTheme(getTheme());
+  readQueue();
   try {
     // When set to System, redraw if the phone switches between light and dark
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (getTheme() === 'system') render(); });
@@ -2501,8 +2575,9 @@ async function boot() {
   // Opened before on this device? Show that data right away, then refresh it.
   const cached = window.__mockApi ? null : readCachedData();
   if (cached) {
-    S.data = cached;
+    S.data = overlayQueue(cached);
     render();
+    runQueue();
     refreshData();
     return;
   }
@@ -2514,9 +2589,10 @@ async function boot() {
     <div class="skeleton" style="height:300px"></div>`;
   loadCharts();   // download charts while we wait for the data
   try {
-    S.data = await api('getAppData');
+    S.data = overlayQueue(await api('getAppData'));
     persistData();
     render();
+    runQueue();
   } catch (err) {
     if (err.code === 'AUTH') return;
     $('#view-home').innerHTML = `
@@ -2544,6 +2620,7 @@ async function refreshData() {
       return;
     }
     if (localWrites !== writesBefore) continue;   // something changed meanwhile: get a newer copy
+    overlayQueue(fresh);
     const changed = JSON.stringify(fresh) !== JSON.stringify(S.data);
     S.data = fresh;
     persistData();

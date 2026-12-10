@@ -464,3 +464,11 @@ button.cal-day:active { transform: scale(.94); }
 .cal-legend .heat-0 { background: var(--heat-0); } .cal-legend .heat-1 { background: var(--heat-1); }
 .cal-legend .heat-2 { background: var(--heat-2); } .cal-legend .heat-3 { background: var(--heat-3); }
 .cal-legend .heat-4 { background: var(--heat-4); }
+
+/* ---------- Saves Google refused, waiting on Home ---------- */
+.failed-card { border: 1px solid var(--danger); }
+.failed-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.failed-row + .failed-row { border-top: 1px solid var(--line); }
+.failed-row .tx-main { flex: 1; min-width: 0; }
+.failed-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.failed-row .tx-sub { white-space: normal; }

@@ -90,6 +90,8 @@ On GitHub: repo **Settings → Pages → Build and deployment**: Source **Deploy
 
 **Category guessing:** every time you save a payee with a category, the app remembers it (`PayeeRules` tab), so the next slip from the same shop is categorised automatically.
 
+**Saving is instant.** Tapping Save closes the card straight away (the next slip opens at once) and the save goes to Google in the background, one at a time; until Google confirms, the item shows **⏳ Saving**. Saves wait on your phone if the connection drops or you close the app, and go out as soon as it's back (never twice). If Google refuses one (e.g. that slip is already saved), it waits on Home under **Couldn't save** with **Fix** and **Discard**.
+
 **Old slip images:** once a day, slip images are moved to the Drive trash unless they were saved in the last 60 days or are among your newest 150 slips. The transaction stays (and duplicate checks still work, they use the reference number); only the image goes. Drive empties its trash after 30 days. Change the numbers at the bottom of `src/slip.gs`.
 
 **Duplicates:** uploading the same slip twice shows a warning. The check uses the slip's reference number, or date + time + amount when there's no reference.
