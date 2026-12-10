@@ -139,6 +139,7 @@ All in `src/parsers.gs`:
 | "The server sent an unexpected reply" | The API deployment must have **Who has access: Anyone**, and you must deploy a **New version** after `clasp push` |
 | "Couldn't read the text on this slip" | In the Apps Script editor, check **Services** lists **Drive API** |
 | Permission errors after an update | Run `setup` once in the Apps Script editor to approve new permissions |
+| Monthly items say "Unknown action" | The live API is an older version than your code: `clasp push`, then **Deploy → Manage deployments → ✏️ → Version: New version → Deploy** |
 
 ## Development
 
