@@ -6,6 +6,7 @@ A personal expense tracker for Thai payment slips. Scan slips from your photos (
   <img src="screenshots/home.jpg" width="200" alt="Home">
   <img src="screenshots/daily.jpg" width="200" alt="Daily calendar and spending by category">
   <img src="screenshots/history.jpg" width="200" alt="History">
+  <img src="screenshots/friends.jpg" width="200" alt="A friend's balance with Lend more and Borrow">
 </p>
 
 <sub>Screenshots use made-up sample data.</sub>
