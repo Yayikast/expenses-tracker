@@ -168,7 +168,7 @@ function applyTheme(t) {
   // Phone status bar color follows the choice too
   $$('meta[name="theme-color"]').forEach(m => {
     if (!m.dataset.orig) m.dataset.orig = m.content;
-    m.content = t === 'light' ? '#F5F4F0' : t === 'dark' ? '#111112' : m.dataset.orig;
+    m.content = t === 'light' ? '#F6F6F7' : t === 'dark' ? '#1B1C1F' : m.dataset.orig;
   });
 }
 function setTheme(t) {
@@ -280,6 +280,76 @@ const S = {
   charts: {}
 };
 
+/* ---------- Icons: one line style everywhere, drawn in the category colour ---------- */
+const ICONS = {
+  fork: '<path d="M7 3v6a2 2 0 0 0 4 0V3M9 11v10M9 3v5"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  coffee: '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M9 3.5v2.5M12 3.5v2.5"/><path d="M4 21h13"/>',
+  cupcake: '<path d="M6 12.5h12l-1.6 7.7a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8z"/><path d="M5 12.5c0-3.3 3-5.5 7-5.5s7 2.2 7 5.5"/><circle cx="12" cy="4.5" r="1.5"/><path d="M10 13v8M14 13v8"/>',
+  train: '<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 10h12"/><circle cx="9" cy="13.5" r=".9"/><circle cx="15" cy="13.5" r=".9"/><path d="M8.5 21l1.5-4M15.5 21 14 17"/>',
+  cart: '<path d="M3 4h2.2l2.3 11h10l2-8H6.3"/><circle cx="9" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/>',
+  receipt: '<path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  gradcap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9.5V15"/>',
+  game: '<path d="M7 8.5h10a4 4 0 0 1 3.9 4.9l-.6 2.7a2 2 0 0 1-3.4.9L15 14.5H9l-1.9 2.5a2 2 0 0 1-3.4-.9l-.6-2.7A4 4 0 0 1 7 8.5z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11.2" r=".8"/><circle cx="17.3" cy="13" r=".8"/>',
+  house: '<path d="M4 11 12 4l8 7v8.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M10 20.5V15h4v5.5"/>',
+  washer: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M4 7.5h16"/><circle cx="12" cy="14.2" r="4"/><circle cx="7.5" cy="5.3" r=".6"/><circle cx="9.8" cy="5.3" r=".6"/>',
+  heartbeat: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2C3.2 14 12 20 12 20s8.8-6 8.8-11.4z"/><path d="M6.5 12h3l1.5-2.5 2 5 1.5-2.5h3"/>',
+  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.1 7.1a1 1 0 0 1-1.4 0z"/><circle cx="8" cy="8" r="1.4"/>',
+  wallet: '<path d="M4 7.5h14.5a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1 1 0 0 1-1-1z"/><path d="M4 7.5 15 4v3.5"/><circle cx="16" cy="14" r="1"/>',
+  banknote: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v.01M17.5 14.5v.01"/>',
+  phone: '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',
+  wifi: '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".9"/>',
+  bolt: '<path d="M13.5 2 5 13.5h6.5L10.5 22 19 10.5h-6.5z"/>',
+  gift: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z"/>',
+  car: '<path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.6 5H8.4a2 2 0 0 0-1.9 1.3L5 10 3 8"/><rect x="3" y="10" width="18" height="8" rx="2"/><path d="M7 14h.01M17 14h.01M5 18v2M19 18v2"/>',
+  plane: '<path d="M21.5 2.5 2.5 10l7 3 3 7z"/><path d="m21.5 2.5-12 10.5"/>',
+  book: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/>',
+  paw: '<circle cx="7" cy="10" r="1.8"/><circle cx="10.5" cy="6.5" r="1.8"/><circle cx="14.5" cy="6.5" r="1.8"/><circle cx="18" cy="10" r="1.8"/><path d="M12 12c-3 0-5.5 3.3-5.5 5.5 0 1.5 1.2 2 2.5 2 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.3 0 2.5-.5 2.5-2 0-2.2-2.5-5.5-5.5-5.5z"/>',
+  dumbbell: '<path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>',
+  music: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  shirt: '<path d="M8.5 4 3.5 7l2 4 2-1v10.5h9V10l2 1 2-4-5-3c-.5 1.4-1.9 2.3-3.5 2.3S9 5.4 8.5 4z"/>',
+  coins: '<ellipse cx="12" cy="6.5" rx="7" ry="2.5"/><path d="M5 6.5v4.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6.5"/><path d="M5 11v4.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V11"/>',
+  // not for categories
+  handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a3 3 0 0 0-4.2 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a4.3 4.3 0 0 1 4.8-.9l.6.3a3 3 0 0 0 2 .2L21 5"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1.4 1.4 0 0 0 2-2M3 4h8"/>',
+  transfer: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
+  scan: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/>',
+  pencil: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="m14.5 6 3 3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  repeat: '<path d="M17 2.5 20.5 6 17 9.5"/><path d="M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5M7 21.5 3.5 18 7 14.5"/><path d="M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5"/>',
+  clip: '<path d="m20 11.5-8.2 8.2a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/>',
+  box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  sheet: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M4 14.5h16M10 9v11.5"/>',
+  folder: '<path d="M3.5 7a1.5 1.5 0 0 1 1.5-1.5h4.5l2 2.5H19a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>'
+};
+/** Icons you can pick for a category, in this order. */
+const CAT_ICON_KEYS = ['fork', 'coffee', 'cupcake', 'train', 'car', 'plane', 'cart', 'shirt', 'receipt', 'bolt', 'phone', 'wifi',
+  'house', 'washer', 'heartbeat', 'dumbbell', 'gradcap', 'book', 'game', 'music', 'gift', 'paw', 'tag', 'wallet', 'banknote', 'coins'];
+// Older categories saved an emoji; show the matching icon instead
+const EMOJI_ICON = { '🍜': 'fork', '🍔': 'fork', '🍱': 'fork', '🧋': 'coffee', '☕': 'coffee', '🍰': 'cupcake', '🍩': 'cupcake', '🚇': 'train',
+  '🚌': 'train', '🚕': 'car', '🚗': 'car', '✈️': 'plane', '🛍️': 'cart', '🛒': 'cart', '👕': 'shirt', '🧾': 'receipt', '💡': 'bolt', '📱': 'phone',
+  '🏠': 'house', '🏡': 'house', '🧺': 'washer', '💊': 'heartbeat', '🏥': 'heartbeat', '📚': 'gradcap', '🎓': 'gradcap', '🎬': 'game',
+  '🎮': 'game', '🎵': 'music', '🎁': 'gift', '🐶': 'paw', '🐱': 'paw', '📦': 'tag', '🏷️': 'tag', '💰': 'wallet', '💵': 'banknote', '🪙': 'coins' };
+const NAME_ICON = [[/food|meal|eat|อาหาร/i, 'fork'], [/drink|coffee|tea|cafe|เครื่องดื่ม/i, 'coffee'], [/dessert|snack|sweet|ขนม/i, 'cupcake'],
+  [/transport|travel|bts|mrt|เดินทาง/i, 'train'], [/shop/i, 'cart'], [/bill|util/i, 'receipt'], [/educ|school|study|course/i, 'gradcap'],
+  [/entertain|fun|movie|game/i, 'game'], [/dorm|rent|house|home/i, 'house'], [/laundry|wash/i, 'washer'], [/health|medic|doctor/i, 'heartbeat'],
+  [/allowance|salary|wage/i, 'wallet']];
+function iconKey(c) {
+  const e = String((c && c.emoji) || '').trim();
+  if (e.startsWith('i:') && ICONS[e.slice(2)]) return e.slice(2);
+  if (EMOJI_ICON[e]) return EMOJI_ICON[e];
+  const hit = NAME_ICON.find(([re]) => re.test((c && c.name) || ''));
+  if (hit) return hit[1];
+  return c && c.type === 'income' ? 'banknote' : 'tag';
+}
+/** A tiny icon inside a line of text (monthly, tracked separately, has a slip). */
+const mark = (key, after) => `<svg class="mk${after ? ' after' : ''}" viewBox="0 0 24 24">${ICONS[key]}</svg>`;
+const svgIcon = key => `<svg viewBox="0 0 24 24">${ICONS[key] || ICONS.tag}</svg>`;
+/** A round icon in a colour: catIcon(category) or catIcon({ key, color }). size: '', 'sm' or 'lg'. */
+function catIcon(c, size = '') {
+  const key = c.key || iconKey(c);
+  return `<span class="ic ${size}" style="--c:${esc(c.color || '#868E96')}">${svgIcon(key)}</span>`;
+}
+
 function txs() { return S.data ? S.data.transactions : []; }
 function activeCats(type) {
   return (S.data.categories || []).filter(c => c.type === type && !c.archived)
@@ -287,7 +357,7 @@ function activeCats(type) {
 }
 function catInfo(name, type) {
   const c = (S.data.categories || []).find(c => c.name === name && c.type === (type === 'income' ? 'income' : 'expense'));
-  return c || { name: name || 'Other', emoji: '📦', color: '#868E96' };
+  return c || { name: name || 'Other', type: type === 'income' ? 'income' : 'expense', emoji: '', color: '#868E96' };
 }
 function activeAccounts() {
   return (S.data.accounts || []).filter(a => !a.archived).sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -339,14 +409,13 @@ function categoriesOf(t) {
 function txIcon(t) {
   if (isFriend(t.type)) {
     // green: I lent, red: I borrowed, gray: a payback
-    if (t.type === 'lend_return' || t.type === 'borrow_return') return { emoji: '🤝', color: '#868E96' };
-    const v = t.type === 'lend' ? '--owed-me' : '--i-owe';
-    return { emoji: '🤝', color: getComputedStyle(document.documentElement).getPropertyValue(v).trim() || (t.type === 'lend' ? '#2B8A3E' : '#E03131') };
+    if (t.type === 'lend_return' || t.type === 'borrow_return') return { key: 'handshake', color: '#868E96' };
+    return { key: 'handshake', color: t.type === 'lend' ? '#15803D' : '#C4302B' };
   }
-  if (t.type === 'transfer') return { emoji: '🔁', color: '#868E96' };
+  if (t.type === 'transfer') return { key: 'transfer', color: '#868E96' };
   const main = mainSplit(t);
   const c = catInfo(main ? main.category : t.category, t.type);
-  return { emoji: c.emoji || '📦', color: c.color || '#868E96' };
+  return { key: iconKey(c), color: c.color || '#868E96' };
 }
 function txTitle(t) {
   if (isFriend(t.type)) return `${TYPE[t.type].label} ${t.person}`;
@@ -674,7 +743,7 @@ function openRuleEditor(rule) {
         ${isEdit ? `<div class="small muted" style="text-align:center">Applies to this month (if not received yet) and future months. Months already ${f.type === 'income' ? 'received' : 'paid'} keep their amount.</div>` : ''}
       </div>
       <div class="field"><span class="label">Category</span>
-        <div class="cat-grid">${cats.map(c => `<button type="button" class="cat-pick ${f.category === c.name ? 'is-on' : ''}" data-rc="${esc(c.name)}"><span class="e">${esc(c.emoji || '📦')}</span>${esc(c.name)}</button>`).join('')}</div>
+        <div class="cat-grid">${cats.map(c => `<button type="button" class="cat-pick ${f.category === c.name ? 'is-on' : ''}" data-rc="${esc(c.name)}">${catIcon(c)}${esc(c.name)}</button>`).join('')}</div>
       </div>
       <div class="two">
         <div class="field"><label for="r-account">Account</label>
@@ -699,7 +768,7 @@ function openRuleEditor(rule) {
       ${isEdit && recActive(rule, thisMonth()) ? (() => {
         const it = recItem(rule, thisMonth());
         const st = it.status === 'done' ? `✓ ${recDoneWord(rule)} ${money(it.amount)}` : it.status === 'skipped' ? 'Skipped' : `Pending ${money(it.amount)}`;
-        return `<button type="button" class="link-row" data-rmonth>📅 <span>${monthLabel(thisMonth())} <span class="small muted">· ${esc(st)}</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`;
+        return `<button type="button" class="link-row" data-rmonth>${catIcon({ key: 'calendar', color: '#6B6B74' }, 'sm')}<span>${monthLabel(thisMonth())} <span class="small muted">· ${esc(st)}</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`;
       })() : ''}
       <div id="r-error"></div>`);
     sizeAmount($('#r-amount', sheet.body));
@@ -898,17 +967,10 @@ function calendarHtml(key) {
       ? `<span class="${cls}">${d}</span>`
       : `<button class="${cls}" data-day="${date}" aria-label="${esc(dayLabel(date))}: ${v ? money(v) : 'nothing spent'}">${d}</button>`;
   }
-  let top = null;
-  days.forEach((v, date) => { if (!top || v > top.v) top = { date, v }; });
-  const spentDays = [...days.values()].filter(v => v > 0).length;
   return `
-    <div class="card-head"><h3>Daily spending</h3><span class="small muted">tap a day</span></div>
+    <div class="card-head"><h3>Daily</h3></div>
     <div class="cal-grid cal-week">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(w => `<span>${w}</span>`).join('')}</div>
-    <div class="cal-grid">${cells}</div>
-    <div class="cal-foot">
-      <span class="small muted">${top ? `${spentDays} day${spentDays === 1 ? '' : 's'} with spending · most on ${esc(shortDate(top.date))}, <b class="num">${money(top.v)}</b>` : 'Nothing spent this month'}</span>
-      <span class="cal-legend" aria-hidden="true">Less${[0, 1, 2, 3, 4].map(i => `<i class="heat-${i}"></i>`).join('')}More</span>
-    </div>`;
+    <div class="cal-grid">${cells}</div>`;
 }
 
 /** Everything on one day, with that day's spending at the top. */
@@ -920,7 +982,7 @@ function openDay(date) {
     count: spent ? `${money(spent)} spent` : '',
     body: list.length
       ? `<div class="tx-list">${list.map(txRow).join('')}</div>`
-      : `<div class="card empty"><span class="big-emoji">🌿</span>Nothing recorded on this day.</div>`
+      : `<div class="card empty">Nothing recorded on this day.</div>`
   });
   sheet.body.addEventListener('click', e => {
     const tx = e.target.closest('[data-tx]');
@@ -977,28 +1039,28 @@ function catCardHtml() {
     const c = catInfo(name, 'expense');
     const pct = tot.spent ? Math.round(amt / tot.spent * 100) : 0;
     const budget = (Number(c.budget) || 0) * n;   // monthly budget × months in the period
-    // The bar is always this category's share of the spending (same as the %).
-    // Budget progress is only in the line underneath, which turns red when over.
+    // Only categories with a budget get a bar: how much of the budget is used (red when over)
     let note = '';
     if (budget > 0) {
       const over = amt > budget;
-      note = `<div class="budget-note ${over ? 'over' : ''}">${money(amt)} of ${money(budget)} budget${over ? ` · ${money(amt - budget)} over` : ` · ${money(budget - amt)} left`}</div>`;
+      note = `<div class="bar"><i style="width:${Math.min(100, amt / budget * 100)}%;background:${over ? 'var(--danger)' : c.color}"></i></div>
+        <div class="budget-note ${over ? 'over' : ''}">${money(amt)} of ${money(budget)} budget${over ? ` · ${money(amt - budget)} over` : ` · ${money(budget - amt)} left`}</div>`;
     }
     return `<li class="cat-row">
       <div class="cat-row-top">
-        <span class="cat-emoji" style="background:${c.color}22">${esc(c.emoji || '📦')}</span>
+        ${catIcon(c)}
         <span class="cat-name">${esc(name)}</span>
         <span class="cat-amt num">${money(amt)}</span>
         <span class="cat-pct num">${pct}%</span>
       </div>
-      <div class="bar"><i style="width:${tot.spent ? amt / tot.spent * 100 : 0}%;background:${c.color}"></i></div>${note}
+      ${note}
     </li>`;
   });
   // Budgeted categories with nothing spent in the period
   const unspent = activeCats('expense').filter(c => Number(c.budget) > 0 && !c.separate && !tot.byCat.has(c.name)).map(c => `
     <li class="cat-row">
       <div class="cat-row-top">
-        <span class="cat-emoji" style="background:${c.color}22">${esc(c.emoji)}</span>
+        ${catIcon(c)}
         <span class="cat-name">${esc(c.name)}</span><span class="cat-amt num">฿0</span><span class="cat-pct num">0%</span>
       </div>
       <div class="bar"><i style="width:0"></i></div>
@@ -1079,7 +1141,7 @@ function separateCardHtml(key) {
   const month = Math.round(list.reduce((s, t) => s + separateAmt(t), 0) * 100) / 100;
   return `
     <div class="card sep-card">
-      <div class="card-head"><h3>📦 Tracked separately</h3><span class="small muted">not in monthly spending</span></div>
+      <div class="card-head"><h3>Tracked separately</h3><span class="small muted">not in monthly spending</span></div>
       <div class="sep-totals">
         <div><span>${monthLabel(key, true)}</span><b class="num">${money(month)}</b></div>
         <div><span>${year} so far</span><b class="num">${money(yearTotal)}</b></div>
@@ -1106,7 +1168,7 @@ function renderHome() {
 
   const friendsCard = (fb.owesYou > 0 || fb.youOwe > 0) ? `
     <button class="card friends-mini" data-go="friends">
-      <span class="fm-ico">🤝</span>
+      ${catIcon({ key: 'handshake', color: '#6B6B74' })}
       <span class="fm-text">
         ${fb.owesYou > 0 ? `Friends owe you <b class="t-lend num">${money(fb.owesYou)}</b>` : ''}
         ${fb.owesYou > 0 && fb.youOwe > 0 ? '<br>' : ''}
@@ -1123,7 +1185,7 @@ function renderHome() {
     const r = it.rule, c = catInfo(r.category, r.type);
     const sub = `${key < thisMonth() ? 'Was due' : 'Due'} ${shortDate(recDueDate(r, key))}`;
     return `<div class="rec-row" data-rec="${esc(r.id)}">
-      <span class="tx-ico" style="background:${c.color || '#868E96'}22">${esc(c.emoji || '🔁')}</span>
+      ${catIcon(c)}
       <span class="tx-main"><span class="tx-title">${esc(r.name)}</span><span class="tx-sub">${esc(sub)}${it.custom ? `<br>Usually ${money(r.amount)}` : ''}</span></span>
       <span class="rec-amt num">${r.type === 'income' ? '+' : '-'}${money(it.amount)}</span>
       <button class="btn btn-sm rec-btn" data-rec-done="${esc(r.id)}">${recDoneWord(r)}</button>
@@ -1183,10 +1245,9 @@ function renderHome() {
 
     ${empty ? `
       <div class="card empty">
-        <span class="big-emoji">🧾</span>
         Nothing in ${monthLabel(key)} yet.
         <div class="empty-actions">
-          <button class="btn btn-primary btn-sm" data-act="scan">📷 Scan slips</button>
+          <button class="btn btn-primary btn-sm" data-act="scan">Scan slips</button>
           <button class="btn btn-sm" data-act="manual">Add manually</button>
         </div>
       </div>` : ''}
@@ -1228,11 +1289,11 @@ function drawDonut(cur) {
       datasets: [{
         data: entries.map(e => Math.round(e[1] * 100) / 100),
         backgroundColor: entries.map(e => catInfo(e[0], 'expense').color),
-        borderColor: cssVar('--card'), borderWidth: 3, hoverOffset: 4
+        borderColor: cssVar('--card'), borderWidth: 2, spacing: 2, hoverOffset: 3
       }]
     },
     options: {
-      cutout: '72%', maintainAspectRatio: false, animation: { duration: 400 },
+      cutout: '76%', maintainAspectRatio: false, animation: { duration: 400 },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.label}: ${money(c.raw)}` } } }
     }
   });
@@ -1246,14 +1307,14 @@ function drawBars(selected) {
   const end = selected > thisMonth() ? selected : (addMonths(selected, 3) <= thisMonth() ? addMonths(selected, 3) : thisMonth());
   const keys = Array.from({ length: 12 }, (_, i) => addMonths(end, i - 11));
   const values = keys.map(k => Math.round(monthTotals(k).spent * 100) / 100);
-  const accent = cssVar('--accent'), faint = cssVar('--line'), muted = cssVar('--muted');
+  const accent = cssVar('--heat-3'), faint = cssVar('--line'), muted = cssVar('--muted');
   S.charts.bars = new Chart(canvas, {
     type: 'bar',
     data: {
       labels: keys.map(k => monthLabel(k, true)),
       datasets: [{
         data: values,
-        backgroundColor: keys.map(k => k === selected ? accent : faint),
+        backgroundColor: keys.map(k => k === selected ? accent : cssVar('--heat-0')),
         borderRadius: 6, borderSkipped: false, maxBarThickness: 26
       }]
     },
@@ -1278,10 +1339,10 @@ function txRow(t) {
     t.account, t.time
   ].filter(Boolean).join(' · ');
   return `<button class="tx" data-tx="${esc(t.id)}">
-    <span class="tx-ico" style="background:${ic.color}22">${esc(ic.emoji)}</span>
+    ${catIcon(ic)}
     <span class="tx-main">
       <span class="tx-title">${esc(txTitle(t))}</span>
-      <span class="tx-sub">${t._saving ? '⏳ Saving · ' : ''}${t.recurring ? '🔁 ' : ''}${separateAmt(t) > 0 ? '📦 ' : ''}${esc(sub)}${t.slip_url ? ' · 📎' : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
+      <span class="tx-sub">${t._saving ? 'Saving… · ' : ''}${t.recurring ? mark('repeat') : ''}${separateAmt(t) > 0 ? mark('box') : ''}${esc(sub)}${t.slip_url ? mark('clip', true) : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
     </span>
     <span class="tx-amt num t-${t.type}">${money(t.amount, { sign: TYPE[t.type].sign })}</span>
   </button>`;
@@ -1331,7 +1392,7 @@ function renderHistory(keepSearchFocus) {
 
   if (!keepSearchFocus || !$('#hist-q')) {
     el.innerHTML = `
-      <h1 class="page-title">History</h1>
+      <h1 class="page-title">History<button class="add-btn" data-act="add-menu" aria-label="Add">${svgIcon('plus')}</button></h1>
       <div class="search">
         <div class="search-box">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
@@ -1364,7 +1425,7 @@ function renderHistory(keepSearchFocus) {
       </div>`;
     }).join('')}
     ${list.length > histLimit ? `<button class="btn btn-block" data-act="more">Show more</button>` : ''}
-  ` : `<div class="card empty"><span class="big-emoji">🔍</span>${txs().length ? 'Nothing matches these filters.' : 'No transactions yet. Tap + to add your first one.'}</div>`;
+  ` : `<div class="card empty">${txs().length ? 'Nothing matches these filters.' : 'No transactions yet. Tap + to add your first one.'}</div>`;
 }
 
 /* =====================================================================
@@ -1385,15 +1446,14 @@ function renderFriends() {
   };
 
   el.innerHTML = `
-    <h1 class="page-title">Friends</h1>
+    <h1 class="page-title">Friends<button class="add-btn" data-act="friend-new" aria-label="Lend or borrow">${svgIcon('plus')}</button></h1>
     <div class="balance-grid" style="margin-bottom:12px">
       <div class="card"><span>Friends owe you</span><b class="num ${fb.owesYou > 0 ? 't-lend' : ''}">${money(fb.owesYou)}</b></div>
       <div class="card"><span>You owe friends</span><b class="num ${fb.youOwe > 0 ? 't-borrow' : ''}">${money(fb.youOwe)}</b></div>
     </div>
-    <button class="btn btn-primary btn-block" data-act="friend-new" style="margin-bottom:12px">+ Lend or borrow</button>
     ${open.length ? `<div class="card"><h3>Not settled</h3>${open.map(row).join('')}</div>` : ''}
     ${settled.length ? `<div class="card"><details class="settled"><summary>Settled (${settled.length}) ▾</summary>${settled.map(row).join('')}</details></div>` : ''}
-    ${!fb.list.length ? `<div class="card empty"><span class="big-emoji">🤝</span>When you lend or borrow money, it shows up here so you know who still owes what.</div>` : ''}
+    ${!fb.list.length ? `<div class="card empty">When you lend or borrow money, it shows up here so you know who still owes what.</div>` : ''}
   `;
 }
 
@@ -1441,6 +1501,10 @@ function openPerson(name) {
  * Settings
  * ===================================================================== */
 let draftSettings = null;
+let setPage = '';         // '' = the Settings list, or a page: 'cats', 'accs', 'rules', 'sep'
+let setEditing = false;   // pages are read-only until you tap Edit
+const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+const SET_PAGES = { cats: 'Categories', accs: 'Accounts', rules: 'Monthly items', sep: 'Tracked separately' };
 function renderSettings() {
   const el = $('#view-settings');
   if (!draftSettings) {
@@ -1450,72 +1514,158 @@ function renderSettings() {
       dirty: false
     };
   }
-  const d = draftSettings;
-  const eye = hidden => `<svg viewBox="0 0 24 24">${hidden ? '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.9-1.4 2.6-3.2 4M6.3 7.6C4.4 9 3.3 10.9 3 12c.5 1.5 4 6 9 6 1.5 0 2.9-.4 4-1"/>' : '<path d="M3 12c.5-1.5 4-6 9-6s8.5 4.5 9 6c-.5 1.5-4 6-9 6s-8.5-4.5-9-6z"/><circle cx="12" cy="12" r="2.6"/>'}</svg>`;
-  const catRow = (c, i) => `
-    <div class="set-row ${c.type === 'income' ? 'income' : ''} ${c.archived ? 'is-hidden' : ''}">
-      <input class="input emoji-in" data-cat="${i}" data-k="emoji" value="${esc(c.emoji)}" maxlength="4" aria-label="Emoji">
-      <input class="input" data-cat="${i}" data-k="name" value="${esc(c.name)}" placeholder="Name" aria-label="Category name">
-      ${c.type === 'income' ? '' : c.separate
-        ? `<span class="sep-note">Separate</span>`
-        : `<input class="input num" data-cat="${i}" data-k="budget" value="${esc(c.budget)}" inputmode="numeric" placeholder="Budget" aria-label="Monthly budget">`}
-      ${c.type === 'income' ? '' : `<button class="eye sep-toggle ${c.separate ? 'is-on' : ''}" data-cat-sep="${i}" aria-pressed="${!!c.separate}" aria-label="Track ${esc(c.name)} separately" title="${c.separate ? 'Tracked separately. Tap to count it in monthly spending' : 'Tap to track separately (not in monthly spending)'}">📦</button>`}
-      <button class="eye" data-cat-toggle="${i}" aria-label="${c.archived ? 'Show' : 'Hide'} category" title="${c.archived ? 'Hidden. Tap to show' : 'Tap to hide'}">${eye(c.archived)}</button>
-    </div>`;
-  const accRow = (a, i) => `
-    <div class="set-row acc ${a.archived ? 'is-hidden' : ''}">
-      <input class="input" data-acc="${i}" data-k="name" value="${esc(a.name)}" placeholder="Account name" aria-label="Account name">
-      <select class="input" data-acc="${i}" data-k="default_method" aria-label="Usual method">
-        ${S.data.methods.map(m => `<option ${a.default_method === m ? 'selected' : ''}>${m}</option>`).join('')}
-      </select>
-      <button class="eye" data-acc-toggle="${i}" aria-label="${a.archived ? 'Show' : 'Hide'} account">${eye(a.archived)}</button>
-    </div>`;
-
+  if (setPage) return renderSettingsPage(el, draftSettings);
+  const cats = (S.data.categories || []).filter(c => !c.archived);
+  const sepNames = activeCats('expense').filter(c => c.separate).map(c => c.name);
+  const row = (page, key, sub) => `<button class="link-row" data-set-page="${page}">${catIcon({ key, color: '#6B6B74' }, 'sm')}<span>${SET_PAGES[page]}</span><span class="lr-n">${esc(sub)}</span>${CHEV}</button>`;
   el.innerHTML = `
     <h1 class="page-title">Settings</h1>
+    <div class="set-section-title">Appearance</div>
     <div class="card">
-      <div class="set-section-title">Appearance</div>
       <div class="segmented" role="radiogroup" aria-label="Appearance" style="margin-bottom:0">
         ${[['system', 'System'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<button role="radio" aria-checked="${getTheme() === v}" class="${getTheme() === v ? 'is-on' : ''}" data-theme-pick="${v}">${l}</button>`).join('')}
       </div>
     </div>
-    <div class="card">
-      <div class="set-section-title">Monthly items</div>
-      ${recRules().map(r => `<button class="link-row" data-rule="${esc(r.id)}">${esc(catInfo(r.category, r.type).emoji || '🔁')} <span>${esc(r.name)} <span class="small muted">· ${r.type === 'income' ? 'Income' : 'Expense'} · ${money(r.amount)}/month${r.end_month ? (r.end_month < thisMonth() ? ' · ended ' : ' · until ') + monthShortYear(r.end_month) : ''}</span></span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`).join('')}
-      <button class="btn btn-sm" data-act="add-rule" style="margin-top:6px">+ Add monthly item</button>
+    <div class="set-section-title">Set up</div>
+    <div class="card list-card">
+      ${row('cats', 'tag', String(cats.length))}
+      ${row('accs', 'wallet', String(activeAccounts().length))}
+      ${row('rules', 'calendar', String(recRules().length))}
+      ${row('sep', 'box', sepNames.length ? sepNames.join(', ') : 'None')}
     </div>
-    <div class="card">
-      <div class="set-section-title">Expense categories · monthly budget</div>
-      <div class="small muted set-hint">Tap 📦 for big or one-off costs like dorm fees or laundry top-ups: they're totalled on their own instead of counting as monthly spending.</div>
-      ${d.categories.map((c, i) => c.type === 'expense' ? catRow(c, i) : '').join('')}
-      <button class="btn btn-sm" data-add-cat="expense">+ Add category</button>
+    <div class="set-section-title">Your data</div>
+    <div class="card list-card">
+      <a class="link-row" href="${esc(S.data.links.sheet)}" target="_blank" rel="noopener">${catIcon({ key: 'sheet', color: '#15803D' }, 'sm')}<span>Google Sheet</span>${CHEV}</a>
+      <a class="link-row" href="${esc(S.data.links.folder)}" target="_blank" rel="noopener">${catIcon({ key: 'folder', color: '#1C7ED6' }, 'sm')}<span>Slips folder</span>${CHEV}</a>
     </div>
+    <div class="set-section-title">Account</div>
     <div class="card">
-      <div class="set-section-title">Income categories</div>
-      ${d.categories.map((c, i) => c.type === 'income' ? catRow(c, i) : '').join('')}
-      <button class="btn btn-sm" data-add-cat="income">+ Add category</button>
-    </div>
-    <div class="card">
-      <div class="set-section-title">Accounts · usual payment method</div>
-      ${d.accounts.map(accRow).join('')}
-      <button class="btn btn-sm" data-add-acc>+ Add account</button>
-    </div>
-    <div class="card">
-      <div class="set-section-title">Your data</div>
-      <a class="link-row" href="${esc(S.data.links.sheet)}" target="_blank" rel="noopener">📊 <span>Open Google Sheet</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
-      <a class="link-row" href="${esc(S.data.links.folder)}" target="_blank" rel="noopener">🗂️ <span>Open slips folder</span><svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
-    </div>
-    <div class="card">
-      <div class="set-section-title">Account</div>
-      <div class="kv"><span>Signed in as</span><b>${esc((S.data.user && S.data.user.email) || '')}</b></div>
+      <div class="kv" style="padding-top:0"><span>Signed in as</span><b>${esc((S.data.user && S.data.user.email) || '')}</b></div>
       <div class="two" style="margin-top:10px">
         <button class="btn btn-sm" data-act="logout">Sign out</button>
         <button class="btn btn-sm btn-danger" data-act="logout-all">Sign out all devices</button>
       </div>
     </div>
-    <p class="small muted" style="text-align:center">Hidden categories stay on old transactions but won't show when adding new ones.</p>
-    <div class="save-bar" ${d.dirty ? '' : 'hidden'}><button class="btn btn-primary btn-block" data-act="save-settings">Save changes</button></div>
   `;
+}
+
+/** One Settings page: Categories, Accounts, Monthly items or Tracked separately. */
+function renderSettingsPage(el, d) {
+  const ed = setEditing && setPage !== 'rules';
+  const eye = hidden => `<svg viewBox="0 0 24 24">${hidden ? '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.9-1.4 2.6-3.2 4M6.3 7.6C4.4 9 3.3 10.9 3 12c.5 1.5 4 6 9 6 1.5 0 2.9-.4 4-1"/>' : '<path d="M3 12c.5-1.5 4-6 9-6s8.5 4.5 9 6c-.5 1.5-4 6-9 6s-8.5-4.5-9-6z"/><circle cx="12" cy="12" r="2.6"/>'}</svg>`;
+  const head = `<div class="sub-head">
+      <button class="icon-btn" data-set-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <h1>${SET_PAGES[setPage]}</h1>
+      ${setPage === 'rules' ? '<span></span>' : ed ? `<button class="btn btn-sm" data-set-cancel>Cancel</button>` : `<button class="btn btn-sm" data-set-edit>Edit</button>`}
+    </div>`;
+  const saveBar = ed ? `<div class="save-bar"><button class="btn btn-primary btn-block save-btn" data-act="save-settings">Save changes</button></div>` : '';
+  let body = '';
+
+  if (setPage === 'cats') {
+    const viewRow = c => {
+      const sub = c.type === 'income' ? '' : c.separate ? 'Tracked separately' : Number(c.budget) > 0 ? `${money(Number(c.budget))} a month` : '';
+      return `<div class="set-view">${catIcon(c)}<span class="sv-name">${esc(c.name)}</span><span class="lr-n">${esc(sub)}</span></div>`;
+    };
+    const editRow = (c, i) => `
+      <div class="set-row ${c.type === 'income' ? 'income' : ''} ${c.archived ? 'is-hidden' : ''}">
+        <button class="icon-pick" data-icon-pick="${i}" aria-label="Change icon">${catIcon(c)}</button>
+        <input class="input" data-cat="${i}" data-k="name" value="${esc(c.name)}" placeholder="Name" aria-label="Category name">
+        ${c.type === 'income' ? '' : c.separate
+          ? `<span class="sep-note">Separate</span>`
+          : `<input class="input num" data-cat="${i}" data-k="budget" value="${esc(c.budget)}" inputmode="numeric" placeholder="Budget" aria-label="Monthly budget">`}
+        <button class="eye" data-cat-toggle="${i}" aria-label="${c.archived ? 'Show' : 'Hide'} category" title="${c.archived ? 'Hidden. Tap to show' : 'Tap to hide'}">${eye(c.archived)}</button>
+      </div>`;
+    const group = (type, title) => {
+      const list = d.categories.map((c, i) => [c, i]).filter(([c]) => c.type === type);
+      if (ed) return `<div class="set-section-title">${title}${type === 'expense' ? ' · monthly budget' : ''}</div>
+        <div class="card">${list.map(([c, i]) => editRow(c, i)).join('')}
+        <button class="btn btn-sm" data-add-cat="${type}">+ Add category</button></div>`;
+      const shown = list.filter(([c]) => !c.archived), hidden = list.filter(([c]) => c.archived);
+      return `<div class="set-section-title">${title}</div>
+        <div class="card list-card">${shown.map(([c]) => viewRow(c)).join('') || '<div class="muted small">None yet</div>'}</div>
+        ${hidden.length ? `<div class="card list-card is-faded">${hidden.map(([c]) => viewRow(c)).join('')}<div class="small muted" style="padding-top:8px">Hidden: kept on old transactions, not offered for new ones.</div></div>` : ''}`;
+    };
+    body = group('expense', 'Expenses') + group('income', 'Income')
+      + (ed ? '<p class="small muted set-foot">Tap an icon to change it. Hidden categories stay on old transactions but won\'t show when adding new ones.</p>' : '');
+  }
+
+  if (setPage === 'accs') {
+    const viewRow = a => `<div class="set-view">${catIcon({ key: 'wallet', color: '#6B6B74' })}<span class="sv-name">${esc(a.name)}</span><span class="lr-n">${esc(a.default_method || '')}</span></div>`;
+    const editRow = (a, i) => `
+      <div class="set-row acc ${a.archived ? 'is-hidden' : ''}">
+        <input class="input" data-acc="${i}" data-k="name" value="${esc(a.name)}" placeholder="Account name" aria-label="Account name">
+        <select class="input" data-acc="${i}" data-k="default_method" aria-label="Usual method">
+          ${S.data.methods.map(m => `<option ${a.default_method === m ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>
+        <button class="eye" data-acc-toggle="${i}" aria-label="${a.archived ? 'Show' : 'Hide'} account">${eye(a.archived)}</button>
+      </div>`;
+    const shown = d.accounts.filter(a => !a.archived), hidden = d.accounts.filter(a => a.archived);
+    body = ed
+      ? `<div class="set-section-title">Account · usual payment method</div><div class="card">${d.accounts.map(editRow).join('')}<button class="btn btn-sm" data-add-acc>+ Add account</button></div>`
+      : `<div class="card list-card">${shown.map(viewRow).join('') || '<div class="muted small">None yet</div>'}</div>
+         ${hidden.length ? `<div class="card list-card is-faded">${hidden.map(viewRow).join('')}<div class="small muted" style="padding-top:8px">Hidden</div></div>` : ''}`;
+  }
+
+  if (setPage === 'rules') {
+    const rules = recRules();
+    body = `<div class="card list-card">
+      ${rules.map(r => `<button class="link-row" data-rule="${esc(r.id)}">${catIcon(catInfo(r.category, r.type))}<span>${esc(r.name)}<small class="muted">${r.type === 'income' ? 'Income' : 'Expense'} · ${money(r.amount)}/month${r.end_month ? (r.end_month < thisMonth() ? ' · ended ' : ' · until ') + monthShortYear(r.end_month) : ''}</small></span>${CHEV}</button>`).join('') || '<div class="muted small">Nothing yet. Add rent, a phone plan or an allowance you get every month.</div>'}
+    </div>
+    <button class="btn btn-block" data-act="add-rule">+ Add monthly item</button>`;
+  }
+
+  if (setPage === 'sep') {
+    const list = d.categories.map((c, i) => [c, i]).filter(([c]) => c.type === 'expense' && !c.archived);
+    body = `<p class="small muted set-foot" style="margin-top:0">For big or one-off costs like dorm fees or laundry top-ups. They get their own total on Home instead of counting as monthly spending.</p>
+      <div class="card list-card">${list.map(([c, i]) => `
+        <div class="set-view">${catIcon(c)}<span class="sv-name">${esc(c.name)}</span>
+          <button class="switch ${c.separate ? 'is-on' : ''}" ${ed ? '' : 'disabled'} data-cat-sep="${i}" role="switch" aria-checked="${!!c.separate}" aria-label="Track ${esc(c.name)} separately"><i></i></button>
+        </div>`).join('')}</div>
+      ${ed ? '' : '<p class="small muted set-foot">Tap Edit to change.</p>'}`;
+  }
+
+  el.innerHTML = head + body + saveBar;
+}
+
+/** A small "are you sure?" sheet. Resolves true only if you tap the button. */
+function askSure({ title, text, ok, danger }) {
+  return new Promise(resolve => {
+    let answered = false;
+    const sh = openSheet({
+      title, body: `<p class="muted" style="margin:0 0 4px">${esc(text)}</p>`,
+      foot: `<div class="two"><button class="btn" data-no>Cancel</button><button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(ok)}</button></div>`,
+      onClose: () => { if (!answered) resolve(false); }
+    });
+    sh.foot.addEventListener('click', e => {
+      if (e.target.closest('[data-yes]')) { answered = true; resolve(true); sh.close(); }
+      else if (e.target.closest('[data-no]')) sh.close();
+    });
+  });
+}
+
+/** Pick a category's icon and colour (Settings → Categories → Edit → tap the icon). */
+const ICON_COLORS = ['#E8590C', '#F08C00', '#B5651D', '#D6336C', '#E03131', '#7048E8', '#1C7ED6', '#3B82C4', '#0C8599', '#2F9E44', '#5C940D', '#495057', '#868E96'];
+function openIconPicker(i) {
+  const c = draftSettings.categories[i];
+  let key = iconKey(c), color = c.color || '#868E96';
+  const draw = () => `
+    <div class="icon-preview">${catIcon({ key, color }, 'lg')}<b>${esc(c.name || 'New category')}</b></div>
+    <div class="set-section-title">Icon</div>
+    <div class="icon-grid">${CAT_ICON_KEYS.map(k => `<button class="icon-opt ${k === key ? 'is-on' : ''}" data-ik="${k}" aria-label="${k}">${catIcon({ key: k, color })}</button>`).join('')}</div>
+    <div class="set-section-title">Colour</div>
+    <div class="color-row">${ICON_COLORS.map(x => `<button class="color-opt ${x === color ? 'is-on' : ''}" data-col="${x}" style="--c:${x}" aria-label="Colour ${x}"></button>`).join('')}</div>`;
+  const sheet = openSheet({ title: 'Icon', body: draw(), foot: `<button class="btn btn-primary btn-block" data-ok>Use this icon</button>` });
+  sheet.body.addEventListener('click', e => {
+    const k = e.target.closest('[data-ik]'), col = e.target.closest('[data-col]');
+    if (k) key = k.dataset.ik;
+    if (col) color = col.dataset.col;
+    if (k || col) sheet.setBody(draw());
+  });
+  sheet.foot.addEventListener('click', e => {
+    if (!e.target.closest('[data-ok]')) return;
+    c.emoji = 'i:' + key; c.color = color;
+    markDirty(); sheet.close(); renderSettings();
+  });
 }
 
 /* =====================================================================
@@ -1562,14 +1712,13 @@ function openSheet({ title, count = '', body, foot = '', onClose, canDismiss }) 
 }
 
 /* ---------- "+" menu ---------- */
+/** The + on History: things the scan button doesn't cover. */
 function openAddMenu() {
-  loadJsQr().catch(() => {});   // get the QR reader ready while you choose
   const sheet = openSheet({
     title: 'Add',
     body: `<div class="action-list">
-      <button class="action" data-a="scan"><span class="a-ico">📷</span><span><b>Scan slips</b><span>Pick one or more payment slips from your photos</span></span></button>
-      <button class="action" data-a="manual"><span class="a-ico">✍️</span><span><b>Add manually</b><span>Cash, income, or anything without a slip</span></span></button>
-      <button class="action" data-a="friend"><span class="a-ico">🤝</span><span><b>Lend or borrow</b><span>Track money between you and a friend</span></span></button>
+      <button class="action" data-a="manual"><span class="a-ico">${svgIcon('pencil')}</span><span><b>Add manually</b><span>Cash, income, or anything without a slip</span></span></button>
+      <button class="action" data-a="friend"><span class="a-ico">${svgIcon('handshake')}</span><span><b>Lend or borrow</b><span>Track money between you and a friend</span></span></button>
     </div>`
   });
   sheet.body.addEventListener('click', e => {
@@ -1656,7 +1805,7 @@ function openEditor(initial = {}, opts = {}) {
         <div id="ed-dup">${dupBanner()}</div>
         ${slip.ocrError ? `<div class="banner warn">ℹ️ <span>Couldn't read the text on this slip, so please fill in the details yourself.${/Drive/.test(slip.ocrError) ? ' (Is the Drive API service turned on?)' : ''}</span></div>` :
           (!d.amount || !d.date) ? `<div class="banner warn">ℹ️ <span>Some details couldn't be read. Please fill in the empty ones.</span></div>` : ''}
-        ${d.note ? `<div class="banner info">💡 <span>${esc(d.note)}</span></div>` : ''}`;
+        ${d.note ? `<div class="banner info"><span>${esc(d.note)}</span></div>` : ''}`;
     }
 
     function dupBanner() {
@@ -1664,7 +1813,7 @@ function openEditor(initial = {}, opts = {}) {
       const t = dupState.tx || {};
       const what = `${money(t.amount)}${t.payee ? ' to ' + esc(t.payee) : ''} on ${esc(t.date || '')}${t.time ? ' at ' + esc(t.time) : ''}`;
       if (dupState.match === 'ref') {
-        return `<div class="banner danger">⚠️ <span><b>Already added.</b> This slip is already saved: ${what}. Skip it, or tap <b>Save anyway</b> if it really is a separate payment.</span></div>`;
+        return `<div class="banner danger"><span><b>Already added.</b> This slip is already saved: ${what}. Skip it, or tap <b>Save anyway</b> if it really is a separate payment.</span></div>`;
       }
       return `<div class="banner warn">ℹ️ <span><b>Possible duplicate.</b> You already have ${what}. Check it isn't the same payment before saving.</span></div>`;
     }
@@ -1699,7 +1848,7 @@ function openEditor(initial = {}, opts = {}) {
           <div class="field">
             <span class="label">Category${grp === 'expense' ? ' <span class="label-hint">tap more than one to split the bill</span>' : ''}</span>
             <div class="cat-grid">${cats.map(c => `
-              <button type="button" class="cat-pick ${f.cats.includes(c.name) ? 'is-on' : ''}" data-cat-pick="${esc(c.name)}"><span class="e">${esc(c.emoji || '📦')}</span>${esc(c.name)}</button>`).join('')}
+              <button type="button" class="cat-pick ${f.cats.includes(c.name) ? 'is-on' : ''}" data-cat-pick="${esc(c.name)}">${catIcon(c)}${esc(c.name)}</button>`).join('')}
             </div>
             <div id="ed-split">${splitSection()}</div>
           </div>` : ''}
@@ -1732,13 +1881,13 @@ function openEditor(initial = {}, opts = {}) {
         <datalist id="dl-payees">${payees().map(p => `<option value="${esc(p)}">`).join('')}</datalist>`;
     }
 
-    /* ----- Tracked separately: on by default for 📦 categories, and can be switched for this one purchase ----- */
+    /* ----- Tracked separately: on by default for tracked-separately categories, and can be switched for this one purchase ----- */
     const sepDefault = () => f.cats.length > 0 && f.cats.every(catSeparate);
     const sepOn = () => f.tracking === 'separate' || (f.tracking !== 'monthly' && sepDefault());
     function sepSection() {
       if (f.type !== 'expense') return '';
       return `<label class="rec-link"><input type="checkbox" id="f-sep" ${sepOn() ? 'checked' : ''}>
-        <span>📦 Track separately<small>${sepDefault() ? 'This category is kept out of monthly spending. Untick to count this one.' : 'Big or one-off? Keeps it out of monthly spending and budgets.'}</small></span></label>`;
+        <span>Track separately<small>${sepDefault() ? 'This category is kept out of monthly spending. Untick to count this one.' : 'Big or one-off? Keeps it out of monthly spending and budgets.'}</small></span></label>`;
     }
     function updateSep() { const box = $('#ed-sep', sheet.body); if (box) box.innerHTML = sepSection(); }
 
@@ -1758,7 +1907,7 @@ function openEditor(initial = {}, opts = {}) {
       const t = recTarget();
       if (!t) return '';
       return `<label class="rec-link"><input type="checkbox" id="f-rec" ${f.recOff ? '' : 'checked'}>
-        <span>🔁 Counts as monthly <b>${esc(t.label)}</b><small>${t.existing ? 'Untick to unlink it from that month.' : 'So that month shows as done instead of pending.'}</small></span></label>`;
+        <span>Counts as monthly <b>${esc(t.label)}</b><small>${t.existing ? 'Untick to unlink it from that month.' : 'So that month shows as done instead of pending.'}</small></span></label>`;
     }
     function updateRec() { const box = $('#ed-rec', sheet.body); if (box) box.innerHTML = recSection(); }
 
@@ -1801,7 +1950,7 @@ function openEditor(initial = {}, opts = {}) {
         ${f.cats.map(c => {
           const ci = catInfo(c, 'expense');
           return `<div class="split-row">
-            <span class="split-cat"><span class="e">${esc(ci.emoji || '📦')}</span><span class="n">${esc(c)}</span></span>
+            <span class="split-cat">${catIcon(ci, 'sm')}<span class="n">${esc(c)}</span></span>
             <button type="button" class="btn btn-sm split-use" data-split-use="${esc(c)}" hidden></button>
             <span class="split-amt"><span class="cur">฿</span><input class="input num" inputmode="decimal" data-split-amt="${esc(c)}" value="${esc(f.splitAmt[c] || '')}" placeholder="0" autocomplete="off" aria-label="Amount for ${esc(c)}"></span>
           </div>`;
@@ -2200,7 +2349,7 @@ function failedCardHtml() {
   if (!list.length) return '';
   return `
     <div class="card failed-card">
-      <div class="card-head"><h3>⚠️ Couldn't save</h3></div>
+      <div class="card-head"><h3>Couldn't save</h3></div>
       ${list.map(q => `
         <div class="failed-row">
           <span class="tx-main">
@@ -2227,8 +2376,8 @@ function openDetail(id) {
     ['Type', isFriend(t.type) ? TYPE[t.type].short : TYPE[t.type].label],
     isFriend(t.type) ? ['Friend', t.person] : null,
     ...(splitsOf(t)
-      ? [['Split into', `${splitsOf(t).length} categories`]].concat(splitsOf(t).map(p => [`${catInfo(p.category, 'expense').emoji || '📦'} ${p.category}`, money(p.amount)]))
-      : [t.category ? ['Category', `${ic.emoji} ${t.category}`] : null]),
+      ? [['Split into', `${splitsOf(t).length} categories`]].concat(splitsOf(t).map(p => [p.category, money(p.amount)]))
+      : [t.category ? ['Category', t.category] : null]),
     t.payee ? [t.type === 'income' ? 'From' : 'Paid to', t.payee] : null,
     ['Date', `${dayLabel(t.date)}${t.time ? ', ' + t.time : ''}`],
     t.account ? ['Account', t.account] : null,
@@ -2246,7 +2395,7 @@ function openDetail(id) {
     body: `
       <div class="detail-amt"><div class="big num t-${t.type}">${money(t.amount, { sign: TYPE[t.type].sign })}</div></div>
       <div class="card">${rows.map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
-      ${t.slip_url ? `<div id="slip-area"><button class="btn btn-block" data-show-slip>🧾 Show slip</button></div>` : ''}`,
+      ${t.slip_url ? `<div id="slip-area"><button class="btn btn-block" data-show-slip>Show slip</button></div>` : ''}`,
     foot: `<button class="btn btn-danger" data-del>Delete</button><button class="btn btn-primary" data-edit>Edit</button>`
   });
   sheet.body.addEventListener('click', async e => {
@@ -2255,7 +2404,7 @@ function openDetail(id) {
     area.innerHTML = `<div class="loading"><div class="spinner"></div>Loading slip…</div>`;
     try {
       const url = await api('getSlipImage', t.slip_url);
-      area.innerHTML = `<img class="slip-full" src="${esc(url)}" alt="Slip"><a class="link-row" href="${esc(t.slip_url)}" target="_blank" rel="noopener">🗂️ <span>Open in Google Drive</span></a>`;
+      area.innerHTML = `<img class="slip-full" src="${esc(url)}" alt="Slip"><a class="link-row" href="${esc(t.slip_url)}" target="_blank" rel="noopener">${catIcon({ key: 'folder', color: '#1C7ED6' }, 'sm')}<span>Open in Google Drive</span></a>`;
     } catch (err) {
       area.innerHTML = `<div class="banner warn">Couldn't load the slip. <a href="${esc(t.slip_url)}" target="_blank" rel="noopener">Open in Drive</a></div>`;
     }
@@ -2532,13 +2681,13 @@ function discardOne(res) {
  * ===================================================================== */
 function wireEvents() {
   $$('.tab[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
-  $('#btn-add').addEventListener('click', openAddMenu);
+  $('#btn-add').addEventListener('click', pickSlips);   // the middle button opens your photos straight away
   $('#slip-input').addEventListener('change', e => startSlipFlow(e.target.files));
   // Saves still waiting: send them as soon as the connection is back or the app is opened again
   window.addEventListener('online', runQueue);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) runQueue(); });
 
-  $('#main').addEventListener('click', e => {
+  $('#main').addEventListener('click', async e => {
     const tx = e.target.closest('[data-tx]');
     if (tx) return openDetail(tx.dataset.tx);
     const m = e.target.closest('[data-month]');
@@ -2568,6 +2717,7 @@ function wireEvents() {
     if (a) {
       const act = a.dataset.act;
       if (act === 'scan') return pickSlips();
+      if (act === 'add-menu') return openAddMenu();
       if (act === 'manual') return openEditor({ type: 'expense' });
       if (act === 'friend-new') return openEditor({ type: 'lend' });
       if (act === 'add-rule') return openRuleEditor(null);
@@ -2593,15 +2743,30 @@ function wireEvents() {
     // Settings
     const th = e.target.closest('[data-theme-pick]');
     if (th) return setTheme(th.dataset.themePick);
+    const sp = e.target.closest('[data-set-page]');
+    if (sp) { setPage = sp.dataset.setPage; setEditing = false; draftSettings = null; renderSettings(); return window.scrollTo(0, 0); }
+    if (e.target.closest('[data-set-back]')) return leaveSettingsEdit(true);
+    if (e.target.closest('[data-set-cancel]')) return leaveSettingsEdit(false);
+    if (e.target.closest('[data-set-edit]')) { setEditing = true; draftSettings = null; return renderSettings(); }
+    const ip = e.target.closest('[data-icon-pick]');
+    if (ip) return openIconPicker(+ip.dataset.iconPick);
     const cs = e.target.closest('[data-cat-sep]');
-    if (cs) { const c = draftSettings.categories[+cs.dataset.catSep]; c.separate = !c.separate; draftSettings.dirty = true; return renderSettings(); }
+    if (cs && setEditing) { const c = draftSettings.categories[+cs.dataset.catSep]; c.separate = !c.separate; draftSettings.dirty = true; return renderSettings(); }
     const ct = e.target.closest('[data-cat-toggle]');
-    if (ct) { const c = draftSettings.categories[+ct.dataset.catToggle]; c.archived = !c.archived; draftSettings.dirty = true; return renderSettings(); }
+    if (ct) {
+      const c = draftSettings.categories[+ct.dataset.catToggle];
+      if (!c.archived && c.name && !await askSure({ title: `Hide ${c.name}?`, text: 'It stays on your old transactions, but won\'t be offered when you add new ones. You can show it again here.', ok: 'Hide' })) return;
+      c.archived = !c.archived; draftSettings.dirty = true; return renderSettings();
+    }
     const at = e.target.closest('[data-acc-toggle]');
-    if (at) { const x = draftSettings.accounts[+at.dataset.accToggle]; x.archived = !x.archived; draftSettings.dirty = true; return renderSettings(); }
+    if (at) {
+      const x = draftSettings.accounts[+at.dataset.accToggle];
+      if (!x.archived && x.name && !await askSure({ title: `Hide ${x.name}?`, text: 'It stays on your old transactions, but won\'t be offered when you add new ones. You can show it again here.', ok: 'Hide' })) return;
+      x.archived = !x.archived; draftSettings.dirty = true; return renderSettings();
+    }
     const ac = e.target.closest('[data-add-cat]');
     if (ac) {
-      draftSettings.categories.push({ name: '', type: ac.dataset.addCat, emoji: '🏷️', color: pickColor(), budget: '', archived: false });
+      draftSettings.categories.push({ name: '', type: ac.dataset.addCat, emoji: 'i:tag', color: pickColor(), budget: '', archived: false });
       draftSettings.dirty = true; renderSettings();
       const inputs = $$(`[data-k="name"][data-cat]`); inputs[inputs.length - 1].focus();
       return;
@@ -2631,6 +2796,13 @@ function wireEvents() {
   });
 }
 
+/** Leave edit mode (and the page too, if back): asks first when there are unsaved changes. */
+async function leaveSettingsEdit(back) {
+  if (draftSettings && draftSettings.dirty && !await askSure({ title: 'Discard changes?', text: 'What you changed on this page won\'t be saved.', ok: 'Discard', danger: true })) return;
+  draftSettings = null; setEditing = false;
+  if (back) { setPage = ''; window.scrollTo(0, 0); }
+  renderSettings();
+}
 function markDirty() {
   if (!draftSettings.dirty) { draftSettings.dirty = true; const bar = $('.save-bar'); if (bar) bar.hidden = false; }
 }
@@ -2664,6 +2836,7 @@ function saveSettingsNow() {
   }
   queueJob({ kind: 'settings', settings: JSON.parse(JSON.stringify({ categories: d.categories, accounts: d.accounts })) });
   draftSettings = null;
+  setEditing = false;
   toast('Settings saved');
   renderSettings();
 }
@@ -2715,7 +2888,6 @@ async function boot() {
     if (err.code === 'AUTH') return;
     $('#view-home').innerHTML = `
       <div class="card empty" style="margin-top:30px">
-        <span class="big-emoji">⚠️</span>
         <b>Couldn't load your data.</b><br>${esc(err.message)}
         <div class="empty-actions"><button class="btn btn-primary btn-sm" data-act="reload">Try again</button></div>
       </div>`;
