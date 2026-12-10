@@ -308,6 +308,28 @@ function spentIn(t, cat) {
   const p = parts.find(x => x.category === cat);
   return p ? Number(p.amount) || 0 : 0;
 }
+/* ---------- Tracked separately: big or one-off costs (dorm fees, laundry top-ups) ----------
+ * Not counted in monthly spending, budgets or the calendar colours, but still in Left over (the money is gone).
+ * A category can be marked "track separately" in Settings; one purchase can go either way with its own switch
+ * (t.tracking: '' = follow the category, 'separate', 'monthly').
+ */
+function catSeparate(name) {
+  const c = ((S.data && S.data.categories) || []).find(x => x.type === 'expense' && x.name === name);
+  return !!(c && c.separate);
+}
+function partSeparate(t, cat) {
+  if (t.tracking === 'separate') return true;
+  if (t.tracking === 'monthly') return false;
+  return catSeparate(cat);
+}
+/** How much of an expense is tracked separately (a split bill can be partly). */
+function separateAmt(t) {
+  if (t.type !== 'expense') return 0;
+  const parts = splitsOf(t);
+  if (!parts) return partSeparate(t, t.category || 'Other') ? Number(t.amount) || 0 : 0;
+  return Math.round(parts.reduce((sum, p) => sum + (partSeparate(t, p.category) ? Number(p.amount) || 0 : 0), 0) * 100) / 100;
+}
+
 /** All categories a transaction belongs to. */
 function categoriesOf(t) {
   const parts = splitsOf(t);
@@ -752,7 +774,7 @@ function savingsHistory() {
   months.add(thisMonth());
   const list = Array.from(months).sort().map(m => {
     const t = monthTotals(m);
-    return { month: m, income: t.income, spent: t.spent, saved: Math.round((t.income - t.spent) * 100) / 100 };
+    return { month: m, income: t.income, spent: t.out, saved: Math.round((t.income - t.out) * 100) / 100 };
   });
   let run = 0;
   list.forEach(x => { run = Math.round((run + x.saved) * 100) / 100; x.total = run; });
@@ -811,32 +833,39 @@ function render() {
 /* =====================================================================
  * Home / dashboard
  * ===================================================================== */
+/** spent = monthly spending only; separate = tracked separately; Left over takes both off income. */
 function monthTotals(key) {
-  let spent = 0, income = 0;
+  let spent = 0, income = 0, separate = 0;
   const byCat = new Map();
+  const add = (cat, a, t) => {
+    if (partSeparate(t, cat)) { separate += a; return; }
+    spent += a;
+    byCat.set(cat, (byCat.get(cat) || 0) + a);
+  };
   txs().forEach(t => {
     if (monthOf(t.date) !== key) return;
     const a = Number(t.amount) || 0;
     if (t.type === 'expense') {
-      spent += a;
       const parts = splitsOf(t);
-      if (parts) parts.forEach(p => byCat.set(p.category, (byCat.get(p.category) || 0) + (Number(p.amount) || 0)));
-      else byCat.set(t.category || 'Other', (byCat.get(t.category || 'Other') || 0) + a);
+      if (parts) parts.forEach(p => add(p.category, Number(p.amount) || 0, t));
+      else add(t.category || 'Other', a, t);
     } else if (t.type === 'income') income += a;
   });
   // Whole satang, so 100.30 - (50.10 + 50.20) is exactly 0, not -0.00000000000001
   const r2 = v => Math.round(v * 100) / 100;
   byCat.forEach((v, k) => byCat.set(k, r2(v)));
-  return { spent: r2(spent), income: r2(income), byCat };
+  return { spent: r2(spent), separate: r2(separate), out: r2(spent + separate), income: r2(income), byCat };
 }
 
 /* ---------- Daily spending calendar (colored like a GitHub contribution graph) ---------- */
-/** Spending per day of a month: Map 'YYYY-MM-DD' -> amount. Expenses only, like the monthly total (split bills count in full). */
+/** Spending per day of a month: Map 'YYYY-MM-DD' -> amount. Same as the monthly total: expenses, minus what's tracked separately. */
 function dailySpent(key) {
   const days = new Map();
   txs().forEach(t => {
     if (t.type !== 'expense' || monthOf(t.date) !== key) return;
-    days.set(t.date, Math.round(((days.get(t.date) || 0) + (Number(t.amount) || 0)) * 100) / 100);
+    const a = (Number(t.amount) || 0) - separateAmt(t);
+    if (a <= 0) return;
+    days.set(t.date, Math.round(((days.get(t.date) || 0) + a) * 100) / 100);
   });
   return days;
 }
@@ -966,7 +995,7 @@ function catCardHtml() {
     </li>`;
   });
   // Budgeted categories with nothing spent in the period
-  const unspent = activeCats('expense').filter(c => Number(c.budget) > 0 && !tot.byCat.has(c.name)).map(c => `
+  const unspent = activeCats('expense').filter(c => Number(c.budget) > 0 && !c.separate && !tot.byCat.has(c.name)).map(c => `
     <li class="cat-row">
       <div class="cat-row-top">
         <span class="cat-emoji" style="background:${c.color}22">${esc(c.emoji)}</span>
@@ -1039,6 +1068,26 @@ function refreshCatCard() {
   card.innerHTML = catCardHtml();
   drawDonut(catShown);
 }
+/** Home card: this month's tracked-separately costs, with this year's total. */
+function separateCardHtml(key) {
+  const list = sortTx(txs().filter(t => monthOf(t.date) === key && separateAmt(t) > 0));
+  const year = key.slice(0, 4);
+  let yearTotal = 0;
+  txs().forEach(t => { if (String(t.date).slice(0, 4) === year && monthOf(t.date) <= key) yearTotal += separateAmt(t); });
+  yearTotal = Math.round(yearTotal * 100) / 100;
+  if (!list.length && !(yearTotal > 0)) return '';
+  const month = Math.round(list.reduce((s, t) => s + separateAmt(t), 0) * 100) / 100;
+  return `
+    <div class="card sep-card">
+      <div class="card-head"><h3>📦 Tracked separately</h3><span class="small muted">not in monthly spending</span></div>
+      <div class="sep-totals">
+        <div><span>${monthLabel(key, true)}</span><b class="num">${money(month)}</b></div>
+        <div><span>${year} so far</span><b class="num">${money(yearTotal)}</b></div>
+      </div>
+      ${list.length ? `<div class="tx-list">${list.map(txRow).join('')}</div>` : `<div class="small muted">Nothing in ${monthLabel(key, true)}.</div>`}
+    </div>`;
+}
+
 function renderHome() {
   const el = $('#view-home');
   const key = S.month;
@@ -1091,13 +1140,13 @@ function renderHome() {
 
   // How much of this month's income is spent (same numbers as Left over: received income only)
   let spendBar = '';
-  if (cur.income > 0 || cur.spent > 0) {
-    const used = cur.income > 0 ? cur.spent / cur.income * 100 : 100;
-    const over = cur.spent > cur.income;   // same moment Left over turns orange
+  if (cur.income > 0 || cur.out > 0) {
+    const used = cur.income > 0 ? cur.out / cur.income * 100 : 100;
+    const over = cur.out > cur.income;   // same moment Left over turns orange
     const color = over ? 'var(--lend)' : 'var(--accent)';
     const note = cur.income <= 0 ? (key === thisMonth() ? 'No income received yet this month' : `No income received in ${monthLabel(key, true)}`)
-      : used > 100 ? `${money(cur.spent - cur.income)} more than your income`
-      : `${money(cur.spent)} of ${money(cur.income)} income`;
+      : used > 100 ? `${money(cur.out - cur.income)} more than your income`
+      : `${money(cur.out)} of ${money(cur.income)} income`;
     spendBar = `
       <div class="spend-bar" role="img" aria-label="${Math.round(used)}% of income spent"><i style="width:${Math.min(100, used)}%;background:${color}"></i></div>
       <div class="spend-note ${over ? 'over' : ''}"><span>${note}</span>${cur.income > 0 ? `<span class="num">${Math.round(used)}%</span>` : ''}</div>`;
@@ -1116,10 +1165,11 @@ function renderHome() {
       <div class="label">Spent in ${monthLabel(key, true)}</div>
       <div class="big num">${money(cur.spent)}</div>
       ${delta}
+      ${cur.separate > 0 ? `<div class="hero-sep">+ <b class="num">${money(cur.separate)}</b> tracked separately</div>` : ''}
       ${spendBar}
       <div class="hero-row">
         <div><span>Income</span><b class="num t-income">${money(cur.income)}</b></div>
-        <button class="hero-tile" data-act="savings"><span>Left over</span><b class="num ${savedClass(cur.income - cur.spent)}">${savedMoney(cur.income - cur.spent)}</b>${hasMoney ? `<small>Total ${savedMoney(sv.total)} ›</small>` : ''}</button>
+        <button class="hero-tile" data-act="savings"><span>Left over</span><b class="num ${savedClass(cur.income - cur.out)}">${savedMoney(cur.income - cur.out)}</b>${hasMoney ? `<small>Total ${savedMoney(sv.total)} ›</small>` : ''}</button>
       </div>
 
     </div>
@@ -1128,6 +1178,8 @@ function renderHome() {
     ${friendsCard}
 
     ${!empty ? `<div class="card cal-card">${calendarHtml(key)}</div>` : ''}
+
+    ${separateCardHtml(key)}
 
     ${empty ? `
       <div class="card empty">
@@ -1229,7 +1281,7 @@ function txRow(t) {
     <span class="tx-ico" style="background:${ic.color}22">${esc(ic.emoji)}</span>
     <span class="tx-main">
       <span class="tx-title">${esc(txTitle(t))}</span>
-      <span class="tx-sub">${t._saving ? '⏳ Saving · ' : ''}${t.recurring ? '🔁 ' : ''}${esc(sub)}${t.slip_url ? ' · 📎' : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
+      <span class="tx-sub">${t._saving ? '⏳ Saving · ' : ''}${t.recurring ? '🔁 ' : ''}${separateAmt(t) > 0 ? '📦 ' : ''}${esc(sub)}${t.slip_url ? ' · 📎' : ''}${t.note ? ' · ' + esc(t.note) : ''}</span>
     </span>
     <span class="tx-amt num t-${t.type}">${money(t.amount, { sign: TYPE[t.type].sign })}</span>
   </button>`;
@@ -1404,7 +1456,10 @@ function renderSettings() {
     <div class="set-row ${c.type === 'income' ? 'income' : ''} ${c.archived ? 'is-hidden' : ''}">
       <input class="input emoji-in" data-cat="${i}" data-k="emoji" value="${esc(c.emoji)}" maxlength="4" aria-label="Emoji">
       <input class="input" data-cat="${i}" data-k="name" value="${esc(c.name)}" placeholder="Name" aria-label="Category name">
-      ${c.type === 'income' ? '' : `<input class="input num" data-cat="${i}" data-k="budget" value="${esc(c.budget)}" inputmode="numeric" placeholder="Budget" aria-label="Monthly budget">`}
+      ${c.type === 'income' ? '' : c.separate
+        ? `<span class="sep-note">Separate</span>`
+        : `<input class="input num" data-cat="${i}" data-k="budget" value="${esc(c.budget)}" inputmode="numeric" placeholder="Budget" aria-label="Monthly budget">`}
+      ${c.type === 'income' ? '' : `<button class="eye sep-toggle ${c.separate ? 'is-on' : ''}" data-cat-sep="${i}" aria-pressed="${!!c.separate}" aria-label="Track ${esc(c.name)} separately" title="${c.separate ? 'Tracked separately. Tap to count it in monthly spending' : 'Tap to track separately (not in monthly spending)'}">📦</button>`}
       <button class="eye" data-cat-toggle="${i}" aria-label="${c.archived ? 'Show' : 'Hide'} category" title="${c.archived ? 'Hidden. Tap to show' : 'Tap to hide'}">${eye(c.archived)}</button>
     </div>`;
   const accRow = (a, i) => `
@@ -1431,6 +1486,7 @@ function renderSettings() {
     </div>
     <div class="card">
       <div class="set-section-title">Expense categories · monthly budget</div>
+      <div class="small muted set-hint">Tap 📦 for big or one-off costs like dorm fees or laundry top-ups: they're totalled on their own instead of counting as monthly spending.</div>
       ${d.categories.map((c, i) => c.type === 'expense' ? catRow(c, i) : '').join('')}
       <button class="btn btn-sm" data-add-cat="expense">+ Add category</button>
     </div>
@@ -1561,6 +1617,7 @@ function openEditor(initial = {}, opts = {}) {
       // Monthly recurring link: kept on edit; for new ones the app suggests one (switch, on by default)
       recurring: initial.recurring || '',
       recOff: false,
+      tracking: initial.tracking || '',   // '' = follow the category, 'separate', 'monthly'
       // A category the app filled in for you (slip/shop guess). Tapping another one replaces it instead of splitting.
       catGuessed: false
     };
@@ -1646,6 +1703,7 @@ function openEditor(initial = {}, opts = {}) {
             </div>
             <div id="ed-split">${splitSection()}</div>
           </div>` : ''}
+        <div id="ed-sep">${sepSection()}</div>
         <div class="field">
           <label for="f-payee">${payeeLabel}</label>
           <input class="input" id="f-payee" list="dl-payees" value="${esc(f.payee)}" placeholder="${grp === 'income' ? 'e.g. Mom' : 'e.g. LINE MAN, 7-Eleven'}" autocomplete="off">
@@ -1673,6 +1731,16 @@ function openEditor(initial = {}, opts = {}) {
         <datalist id="dl-people">${ppl.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
         <datalist id="dl-payees">${payees().map(p => `<option value="${esc(p)}">`).join('')}</datalist>`;
     }
+
+    /* ----- Tracked separately: on by default for 📦 categories, and can be switched for this one purchase ----- */
+    const sepDefault = () => f.cats.length > 0 && f.cats.every(catSeparate);
+    const sepOn = () => f.tracking === 'separate' || (f.tracking !== 'monthly' && sepDefault());
+    function sepSection() {
+      if (f.type !== 'expense') return '';
+      return `<label class="rec-link"><input type="checkbox" id="f-sep" ${sepOn() ? 'checked' : ''}>
+        <span>📦 Track separately<small>${sepDefault() ? 'This category is kept out of monthly spending. Untick to count this one.' : 'Big or one-off? Keeps it out of monthly spending and budgets.'}</small></span></label>`;
+    }
+    function updateSep() { const box = $('#ed-sep', sheet.body); if (box) box.innerHTML = sepSection(); }
 
     /* ----- Monthly recurring: "Counts as monthly AIS (October)" ----- */
     function recTarget() {
@@ -1760,6 +1828,7 @@ function openEditor(initial = {}, opts = {}) {
       const box = $('#ed-split', sheet.body);
       if (box) box.innerHTML = splitSection();
       updateSplitUI();
+      updateSep();
     }
     /** Save stays locked (and says why) until a split adds up exactly. */
     function updateSaveButton() {
@@ -1847,6 +1916,7 @@ function openEditor(initial = {}, opts = {}) {
       }
       if (e.target.id === 'f-method') f.method = e.target.value;
       if (e.target.id === 'f-rec') f.recOff = !e.target.checked;
+      if (e.target.id === 'f-sep') f.tracking = e.target.checked === sepDefault() ? '' : (e.target.checked ? 'separate' : 'monthly');
     });
     sheet.body.addEventListener('click', e => {
       const grp = e.target.closest('[data-grp]');
@@ -1919,7 +1989,8 @@ function openEditor(initial = {}, opts = {}) {
         note: f.note.trim(), date: f.date, time: f.time, account: f.account, method: f.method,
         source: slip ? 'slip' : (initial.source || 'manual'), slip_ref: f.slip_ref,
         slipFileId: slip ? slip.fileId : '', requestId, allowDuplicate,
-        recurring: (() => { const t = recTarget(); return t && !f.recOff ? t.tag : ''; })()
+        recurring: (() => { const t = recTarget(); return t && !f.recOff ? t.tag : ''; })(),
+        tracking: f.type === 'expense' ? f.tracking : ''
       };
       queueSave({
         payload,
@@ -2000,7 +2071,8 @@ function applySettingsLocally(st, data) {
   const named = list => list.filter(x => String(x.name || '').trim());
   data.categories = named(st.categories).map((c, i) => ({
     name: String(c.name).trim(), type: c.type === 'income' ? 'income' : 'expense', emoji: c.emoji || '', color: c.color || '#868E96',
-    budget: c.budget === '' || c.budget === null ? '' : Math.max(0, Number(c.budget) || 0), order: i + 1, archived: !!c.archived }));
+    budget: c.budget === '' || c.budget === null ? '' : Math.max(0, Number(c.budget) || 0), order: i + 1, archived: !!c.archived,
+    separate: c.type !== 'income' && !!c.separate }));
   data.accounts = named(st.accounts).map((a, i) => ({
     name: String(a.name).trim(), kind: a.kind || 'bank', default_method: a.default_method || 'PromptPay', order: i + 1, archived: !!a.archived }));
   named(st.categories).filter(c => c.originalName && c.originalName !== String(c.name).trim()).forEach(c => {
@@ -2521,6 +2593,8 @@ function wireEvents() {
     // Settings
     const th = e.target.closest('[data-theme-pick]');
     if (th) return setTheme(th.dataset.themePick);
+    const cs = e.target.closest('[data-cat-sep]');
+    if (cs) { const c = draftSettings.categories[+cs.dataset.catSep]; c.separate = !c.separate; draftSettings.dirty = true; return renderSettings(); }
     const ct = e.target.closest('[data-cat-toggle]');
     if (ct) { const c = draftSettings.categories[+ct.dataset.catToggle]; c.archived = !c.archived; draftSettings.dirty = true; return renderSettings(); }
     const at = e.target.closest('[data-acc-toggle]');

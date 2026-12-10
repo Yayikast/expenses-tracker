@@ -31,7 +31,7 @@ function fromCell_(header, v) {
   if (header === 'amount' || header === 'budget' || header === 'order') {
     return v === '' || v === null ? '' : Number(v);
   }
-  if (header === 'archived') return v === true || String(v).toUpperCase() === 'TRUE';
+  if (header === 'archived' || header === 'separate') return v === true || String(v).toUpperCase() === 'TRUE';
   if (header === 'splits') return parseSplits_(v);
   if (header === 'months') return parseMonths_(v);
   if (header === 'start_month' || header === 'end_month') {
@@ -52,7 +52,7 @@ function toCell_(header, v) {
   if (header === 'amount' || header === 'budget' || header === 'order') {
     return v === '' ? '' : Number(v);
   }
-  if (header === 'archived') return v === true;
+  if (header === 'archived' || header === 'separate') return v === true;
   if (header === 'splits') return formatSplits_(v);
   if (header === 'months') return formatMonths_(v);
   if (header === 'day') return v === '' ? '' : Number(v);

@@ -92,6 +92,8 @@ On GitHub: repo **Settings → Pages → Build and deployment**: Source **Deploy
 
 **Saving is instant.** Tapping Save closes the card straight away (the next slip opens at once) and the save goes to Google in the background, one at a time; until Google confirms, the item shows **⏳ Saving**. Saves wait on your phone if the connection drops or you close the app, and go out as soon as it's back (never twice). If Google refuses one (e.g. that slip is already saved), it waits on Home under **Couldn't save** with **Fix** and **Discard**. **Paid / Received**, **Skip**, **Delete** and **Settings** work the same way: the screen changes at once, and if Google refuses, you get a message and the screen goes back to what Google has.
 
+**Tracked separately (📦):** for big or one-off costs like dorm fees or laundry top-ups. Tap 📦 next to a category in Settings and everything in it stays out of monthly spending, budgets and the calendar colours; Home shows them on their own card with this month's and this year's totals. They still come off **Left over**, since the money is gone. One purchase can go either way with the **📦 Track separately** switch when you add or edit it (e.g. a laptop).
+
 **Old slip images:** once a day, slip images are moved to the Drive trash unless they were saved in the last 60 days or are among your newest 150 slips. The transaction stays (and duplicate checks still work, they use the reference number); only the image goes. Drive empties its trash after 30 days. Change the numbers at the bottom of `src/slip.gs`.
 
 **Duplicates:** uploading the same slip twice shows a warning. The check uses the slip's reference number, or date + time + amount when there's no reference.

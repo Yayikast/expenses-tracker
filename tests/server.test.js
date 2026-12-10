@@ -304,5 +304,29 @@ check('doGet does not expose data', /API is running/.test(ctx.doGet().text));
   check('remembered _pending folder gone: looked up again', files[r2.fileId].parent === 'ROOT/_pending' && props['folder__pending'] === 'ROOT/_pending');
 }
 
+// Tracked separately: category switch and one-purchase override
+{
+  const data = run('getAppData_()');
+  data.categories.push({ name: 'Dorm', type: 'expense', emoji: '🏠', color: '#123456', budget: '', separate: true });
+  data.categories.push({ name: 'Mom', type: 'income', emoji: '', color: '#123456', budget: '', separate: true });
+  ctx.settings = data;
+  const after = run('saveSettings_(settings)');
+  check('category can be tracked separately', after.categories.find(c => c.name === 'Dorm').separate === true);
+  check('only expense categories can be separate', after.categories.find(c => c.name === 'Mom').separate === false);
+  check('other categories are not separate', after.categories.find(c => c.name === 'Food' || c.name === 'Meals').separate === false);
+
+  ctx.input = { type: 'expense', amount: 30000, category: 'Shopping', payee: 'Laptop', date: '2026-11-08', source: 'manual', tracking: 'separate' };
+  const lap = run('saveTransaction_(input)');
+  check('one purchase can be tracked separately', lap.tracking === 'separate' && run('readTable_("transactions")').find(t => t.id === lap.id).tracking === 'separate');
+  ctx.input = { id: lap.id, type: 'expense', amount: 30000, category: 'Shopping', payee: 'Laptop', date: '2026-11-08', source: 'manual' };
+  check('an edit from an older app copy keeps the switch', run('saveTransaction_(input)').tracking === 'separate');
+  ctx.input = { id: lap.id, type: 'expense', amount: 30000, category: 'Shopping', payee: 'Laptop', date: '2026-11-08', source: 'manual', tracking: '' };
+  check('switch can be turned back off', run('saveTransaction_(input)').tracking === '');
+  ctx.input = { type: 'income', amount: 5, category: 'Mom', payee: 'Mom', date: '2026-11-08', source: 'manual', tracking: 'separate' };
+  check('income is never tracked separately', run('saveTransaction_(input)').tracking === '');
+  ctx.input = { type: 'expense', amount: 5, category: 'Dorm', payee: 'x', date: '2026-11-08', source: 'manual', tracking: 'weird' };
+  check('unknown values are ignored', run('saveTransaction_(input)').tracking === '');
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

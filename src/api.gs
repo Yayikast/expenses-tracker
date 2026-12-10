@@ -48,13 +48,14 @@ function saveTransaction_(input) {
       }
     }
 
-    if (tx.splits.length || tx.recurring) ensureHeaders_('transactions');
+    if (tx.splits.length || tx.recurring || tx.tracking) ensureHeaders_('transactions');
     var row = tx.id ? findRowById_('transactions', tx.id) : -1;
     if (tx.id && row < 0) throw new Error('This transaction no longer exists. It may have been deleted.');
     var existing = row > 0 ? readRecordAt_('transactions', row) : null;
 
     // Monthly recurring link: an edit that doesn't mention it keeps it; one month = one transaction
     if (tx.recurring === undefined) tx.recurring = existing ? (existing.recurring || '') : '';
+    if (tx.tracking === undefined) tx.tracking = existing && tx.type === 'expense' ? (existing.tracking || '') : '';
     if (tx.recurring) {
       var problem = recurringLinkProblem_(tx.recurring, tx.type);
       if (problem && input.recurring === undefined) tx.recurring = '';   // kept link no longer fits (e.g. changed to expense): unlink
@@ -157,9 +158,11 @@ function saveSettings_(settings) {
         name: String(c.name).trim(), type: c.type === 'income' ? 'income' : 'expense',
         emoji: c.emoji || '', color: c.color || '#868E96',
         budget: c.budget === '' || c.budget === null ? '' : Math.max(0, Number(c.budget) || 0),
-        order: i + 1, archived: !!c.archived
+        order: i + 1, archived: !!c.archived,
+        separate: c.type !== 'income' && !!c.separate
       };
     }));
+    if (cats.some(function (c) { return c.separate; })) ensureHeaders_('categories');
 
     var accs = (settings.accounts || []).filter(function (a) { return String(a.name || '').trim(); });
     replaceTable_('accounts', accs.map(function (a, i) {
@@ -223,7 +226,10 @@ function cleanTransaction_(input) {
     created_at: '',
     updated_at: '',
     splits: splits,
-    recurring: recurringTag_(input.recurring, type)
+    recurring: recurringTag_(input.recurring, type),
+    // Left out (an older copy of the app): keep what the row already has
+    tracking: input.tracking === undefined ? undefined
+      : type === 'expense' && (input.tracking === 'separate' || input.tracking === 'monthly') ? input.tracking : ''
   };
 }
 
