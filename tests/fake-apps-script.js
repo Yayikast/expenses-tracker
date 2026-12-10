@@ -37,10 +37,12 @@ function createServer() {
   const sheets = {};
   const files = {};
   let fileN = 0;
-  const mkFolder = (id, name) => ({ id, name, getId: () => id, getFoldersByName: n => { const f = folders[id + '/' + n]; return { hasNext: () => !!f, next: () => f }; },
+  const mkFolder = (id, name) => ({ id, name, getId: () => id,
+    getFiles: () => { const list = Object.values(files).filter(f => f.parent === id && !f.trashed); let i = 0; return { hasNext: () => i < list.length, next: () => list[i++] }; }, getFoldersByName: n => { const f = folders[id + '/' + n]; return { hasNext: () => !!f, next: () => f }; },
     createFolder: n => (folders[id + '/' + n] = mkFolder(id + '/' + n, n)),
     createFile: blob => { const fid = 'F' + (++fileN) + 'xxxxxxxxxxxxxxxxxxxxxx'; const f = files[fid] = { id: fid, name: '', parent: id, trashed: false,
       getId: () => fid, setName(n) { f.name = n; return f; }, moveTo(folder) { f.parent = folder.getId(); }, getUrl: () => 'https://drive.google.com/file/d/' + fid + '/view',
+      created: new Date(), getDateCreated: () => f.created,
       setTrashed(t) { f.trashed = t; }, getParents: () => { let done = false; return { hasNext: () => !done, next: () => { done = true; return { getId: () => f.parent }; } }; },
       getBlob: () => ({ getContentType: () => 'image/jpeg', getBytes: () => [1, 2, 3] }) }; return f; } });
   const folders = { ROOT: mkFolder('ROOT', 'root') };
@@ -51,7 +53,7 @@ function createServer() {
       getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet',
       setSpreadsheetTimeZone() {}, getSheets: () => Object.values(sheets), deleteSheet: s => delete sheets[s.name] }),
       newDataValidation: () => { const b = { requireValueInList: () => b, requireValueInRange: () => b, requireNumberGreaterThan: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; } },
-    DriveApp: { getFolderById: () => folders.ROOT, getFileById: id => files[id] },
+    DriveApp: { getFolderById: id => folders[id] || folders.ROOT, getFileById: id => files[id] },
     Drive: { Files: {
       // Like the real API: the file goes into parents[0], which must exist
       create: res => {

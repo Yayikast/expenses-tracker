@@ -56,5 +56,19 @@ s.run('appendRecord_("transactions", rec)');
 removed = s.run('cleanOldSlips()');
 check('old hand-typed slip removed, manual row untouched', removed === 1 && !kept(s).includes('t_old') && s.run('readTable_("transactions")').length === 152, removed);
 
+// Photos left in _pending (app closed mid-review) are cleared after a day
+{
+  const s = serverWith([]);
+  const pendingId = s.run('folderId_(CONFIG.PENDING_FOLDER_NAME)');
+  const pending = s.folders[pendingId];
+  const old = pending.createFile(), fresh = pending.createFile();
+  old.created = new Date(Date.now() - 25 * 3600 * 1000);
+  const saved = s.folders.ROOT.createFile(); saved.created = new Date(Date.now() - 400 * 86400000);
+  s.run('cleanOldSlips()');
+  check('pending photo over a day old is trashed', old.trashed);
+  check('pending photo from today is kept (you may still be reviewing it)', !fresh.trashed);
+  check('files outside _pending are not touched', !saved.trashed);
+}
+
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');
 process.exit(fail ? 1 : 0);

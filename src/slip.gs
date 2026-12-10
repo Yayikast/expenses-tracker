@@ -156,14 +156,34 @@ function fileIdFromUrl_(url) {
 
 var SLIP_KEEP_DAYS = 60;     // slip images saved in the last 60 days are kept...
 var SLIP_KEEP_NEWEST = 150;  // ...and so are the newest 150 slips, however old
+var PENDING_KEEP_HOURS = 24; // a photo still in _pending after a day was never saved (the app was closed mid-review)
 
 /**
  * Runs by itself once a day (setup() turns it on). Older slip images go to the Drive trash,
  * which Drive empties after 30 days. The transactions stay; only their slip link is cleared.
  * "Saved" means when you saved the slip in the app (created_at), not the date printed on it.
- * Returns how many images were removed.
+ * Also clears out _pending photos that were never saved or skipped.
+ * Returns how many saved slip images were removed.
  */
 function cleanOldSlips() {
+  var removed = cleanSavedSlips_();
+  cleanPending_();
+  return removed;
+}
+
+/** Trashes photos left in _pending for over a day. Returns how many. */
+function cleanPending_() {
+  var cutoff = Date.now() - PENDING_KEEP_HOURS * 3600 * 1000;
+  var it = DriveApp.getFolderById(folderId_(CONFIG.PENDING_FOLDER_NAME)).getFiles();
+  var n = 0;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (f.getDateCreated().getTime() < cutoff) { f.setTrashed(true); n++; }
+  }
+  return n;
+}
+
+function cleanSavedSlips_() {
   return withLock_(function () {
     var sh = sheet_('transactions');
     var last = sh.getLastRow();
