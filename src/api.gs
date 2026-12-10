@@ -126,10 +126,11 @@ function codedError_(code, message, data) {
   return e;
 }
 
+/** Already gone counts as done, so the app can safely send a delete again after a lost reply. */
 function deleteTransaction_(id) {
   return withLock_(function () {
     var row = findRowById_('transactions', id);
-    if (row < 0) throw new Error('Transaction not found. It may already be deleted.');
+    if (row < 0) return id;
     var tx = readRecordAt_('transactions', row);
     sheet_('transactions').deleteRow(row);
     var fileId = fileIdFromUrl_(tx.slip_url);

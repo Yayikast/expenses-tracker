@@ -80,6 +80,7 @@ check('rename updates rules', run('readTable_("rules")').some(r => r.category ==
 // delete
 run('deleteTransaction_("' + t2.id + '")');
 check('delete removes row + trashes slip', run('getAppData_()').transactions.length === 2 && files[r1.fileId].trashed);
+check('deleting again is fine (a resent delete)', run('deleteTransaction_("' + t2.id + '")') === t2.id && run('getAppData_()').transactions.length === 2);
 
 // OCR failure path
 ctx.Drive.Files.create = () => { throw new Error('Drive is not defined'); };
