@@ -129,6 +129,25 @@ function formatMonths_(months) {
   }).join(' | ');
 }
 
+/**
+ * Small tabs that rarely change, kept in the script cache for 10 minutes so reading a slip doesn't
+ * have to open them every time. Every write through this file (and learnPayee_ / renames) clears them.
+ * A change typed into the Sheet by hand shows up within 10 minutes.
+ */
+var CACHED_TABLES_ = { rules: true, accounts: true };
+function cachedTable_(key) {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('table_' + key);
+  if (hit) return JSON.parse(hit);
+  var rows = readTable_(key);
+  var json = JSON.stringify(rows);
+  if (json.length < 90000) cache.put('table_' + key, json, 600);   // the cache holds up to 100 KB per entry
+  return rows;
+}
+function forgetTable_(key) {
+  if (CACHED_TABLES_[key]) CacheService.getScriptCache().remove('table_' + key);
+}
+
 function rowFromObject_(key, obj) {
   return TABLES[key].headers.map(function (h) { return toCell_(h, obj[h]); });
 }
@@ -152,6 +171,7 @@ function appendRecord_(key, obj) {
   var range = sh.getRange(row, 1, 1, TABLES[key].headers.length);
   range.setNumberFormats([formatsFor_(key)]);
   range.setValues([rowFromObject_(key, obj)]);
+  forgetTable_(key);
 }
 
 /** Row number (1-based) of the record whose first column equals id, or -1. */
@@ -167,6 +187,7 @@ function updateRecord_(key, row, obj) {
   var range = sheet_(key).getRange(row, 1, 1, TABLES[key].headers.length);
   range.setNumberFormats([formatsFor_(key)]);
   range.setValues([rowFromObject_(key, obj)]);
+  forgetTable_(key);
 }
 
 function readRecordAt_(key, row) {
@@ -190,6 +211,7 @@ function replaceTable_(key, objects) {
     range.setNumberFormats(objects.map(function () { return f; }));
     range.setValues(objects.map(function (o) { return rowFromObject_(key, o); }));
   }
+  forgetTable_(key);
 }
 
 /** Adds any header cells missing from row 1 (new columns added in an update). Never moves data. */

@@ -322,6 +322,7 @@ function learnPayee_(payee, category) {
     if (rules[i].match === 'exact' && normalizePayee(rules[i].pattern) === key) {
       if (rules[i].category !== category) {
         sh.getRange(i + 2, 2, 1, 3).setValues([[category, 'exact', nowString_()]]);
+        forgetTable_('rules');
       }
       return;
     }
@@ -375,5 +376,6 @@ function renameCategories_(renames) {
       rv.forEach(function (row) { if (row[0] === r.originalName) row[0] = r.name; });
     });
     rr.setValues(rv);
+    forgetTable_('rules');
   }
 }

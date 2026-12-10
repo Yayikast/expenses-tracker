@@ -18,23 +18,32 @@ function readSlip_(payload) {
   if (!payload || !payload.base64) throw new Error('No image received.');
   var blob = Utilities.newBlob(Utilities.base64Decode(payload.base64), payload.mimeType || 'image/jpeg', 'slip.jpg');
 
-  var pending = pendingFolder_();
-  var file = pending.createFile(blob).setName('pending_' + formatDate_(new Date(), 'yyyyMMdd_HHmmss') + '.jpg');
+  var pendingId = folderId_(CONFIG.PENDING_FOLDER_NAME);
+  var name = 'pending_' + formatDate_(new Date(), 'yyyyMMdd_HHmmss') + '.jpg';
+  var fileId;
+  try {
+    fileId = Drive.Files.create({ name: name, parents: [pendingId] }, blob, { fields: 'id' }).id;
+  } catch (e) {
+    // The remembered _pending folder is gone: look it up again
+    forgetFolderId_(CONFIG.PENDING_FOLDER_NAME);
+    pendingId = folderId_(CONFIG.PENDING_FOLDER_NAME);
+    fileId = Drive.Files.create({ name: name, parents: [pendingId] }, blob, { fields: 'id' }).id;
+  }
 
   var qr = parseSlipQr(payload.qrText);
   var text = '';
   var ocrError = '';
   try {
-    text = ocrImage_(blob, pending.getId());
+    text = ocrImage_(blob, pendingId);
   } catch (e) {
     ocrError = String(e && e.message || e);
   }
 
   var draft = parseSlipText(text, qr);
-  draft.category = guessCategory(draft.payee, draft.categoryHint, readTable_('rules'));
+  draft.category = guessCategory(draft.payee, draft.categoryHint, cachedTable_('rules'));
 
   // Match the slip's bank to one of your accounts
-  var accounts = readTable_('accounts');
+  var accounts = cachedTable_('accounts');
   var acc = accounts.filter(function (a) { return draft.bank && a.name.toLowerCase() === draft.bank.toLowerCase(); })[0];
   draft.account = acc ? acc.name : '';
   draft.method = acc ? (acc.default_method || 'PromptPay') : 'PromptPay';
@@ -42,7 +51,7 @@ function readSlip_(payload) {
   var dup = findDuplicate_(draft.ref, draft.date, draft.time, draft.amount, '');
 
   return {
-    fileId: file.getId(),
+    fileId: fileId,
     draft: draft,
     duplicate: dup ? Object.assign({ match: dup.match }, dup.tx) : null,
     ocrError: ocrError
@@ -53,7 +62,7 @@ function readSlip_(payload) {
 function discardSlip_(fileId) {
   if (!fileId) return false;
   var file = DriveApp.getFileById(fileId);
-  var pendingId = pendingFolder_().getId();
+  var pendingId = folderId_(CONFIG.PENDING_FOLDER_NAME);
   var parents = file.getParents();
   while (parents.hasNext()) {
     if (parents.next().getId() === pendingId) { file.setTrashed(true); return true; }

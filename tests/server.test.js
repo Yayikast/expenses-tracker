@@ -83,12 +83,14 @@ check('delete removes row + trashes slip', run('getAppData_()').transactions.len
 check('deleting again is fine (a resent delete)', run('deleteTransaction_("' + t2.id + '")') === t2.id && run('getAppData_()').transactions.length === 2);
 
 // OCR failure path
-ctx.Drive.Files.create = () => { throw new Error('Drive is not defined'); };
+const realCreate = ctx.Drive.Files.create;
+// Only the text reading fails (the image is still saved)
+ctx.Drive.Files.create = (res, ...rest) => { if (res.mimeType) throw new Error('Drive is not defined'); return realCreate(res, ...rest); };
 const r4 = run('readSlip_(payload2)');
 check('OCR failure handled', r4.ocrError && r4.fileId && r4.draft.amount === '', r4);
 
 // ---------- Paotang: the amount paid (bottom) is what gets saved ----------
-ctx.Drive.Files.create = () => ({ id: server.folders.ROOT.createFile().id });   // OCR working again (an earlier test broke it on purpose)
+ctx.Drive.Files.create = realCreate;   // OCR working again (an earlier test broke it on purpose)
 server.setOcr(fs.readFileSync(path.join(__dirname, 'fixtures', 'paotang.columns.txt'), 'utf8'));
 ctx.paoPayload = { base64: 'x', qrText: '' };
 const pao = run('readSlip_(paoPayload)');
@@ -280,6 +282,26 @@ check('doGet does not expose data', /API is running/.test(ctx.doGet().text));
   check('stale folder id forgotten', !props['folder_2026-12'], props['folder_2026-12']);
   slip('90003ac', '2026-12-02');
   check('next slip uses the fast way again', props['folder_2026-12'] === 'ROOT/2026-12');
+}
+
+// Reading a slip: pending image saved with one Drive call; rules and accounts remembered, and forgotten on change
+{
+  const creates = server.driveCreates();
+  ctx.payload = { base64: 'x', mimeType: 'image/jpeg', qrText: '' };
+  server.setOcr(fs.readFileSync(path.join(__dirname, 'fixtures', 'krungsri.tesseract.txt'), 'utf8'));
+  const r = run('readSlip_(payload)');
+  check('pending slip saved straight into _pending', files[r.fileId].parent === 'ROOT/_pending' && server.driveCreates() === creates + 2, [files[r.fileId].parent, server.driveCreates() - creates]);
+  check('rules and accounts remembered after a slip is read', !!server.cache.table_rules && !!server.cache.table_accounts);
+  ctx.input = { type: 'expense', amount: 5, category: 'Shopping', payee: 'LINE MAN', date: '2026-11-07', source: 'manual' };
+  run('saveTransaction_(input)');
+  check('learning a shop forgets the remembered rules', !server.cache.table_rules);
+  check('next slip uses the new rule', run('readSlip_(payload)').draft.category === 'Shopping');
+  run('saveSettings_(getAppData_())');
+  check('saving settings forgets remembered accounts', !server.cache.table_accounts);
+  delete props['folder__pending'];
+  props['folder__pending'] = 'ROOT/gone';
+  const r2 = run('readSlip_(payload)');
+  check('remembered _pending folder gone: looked up again', files[r2.fileId].parent === 'ROOT/_pending' && props['folder__pending'] === 'ROOT/_pending');
 }
 
 console.log(fail ? `\n${fail} FAILED` : '\nALL PASSED');

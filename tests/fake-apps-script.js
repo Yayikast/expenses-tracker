@@ -53,7 +53,15 @@ function createServer() {
       newDataValidation: () => { const b = { requireValueInList: () => b, requireValueInRange: () => b, requireNumberGreaterThan: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; } },
     DriveApp: { getFolderById: () => folders.ROOT, getFileById: id => files[id] },
     Drive: { Files: {
-      create: () => { const f = folders.ROOT.createFile(); return { id: f.id }; },
+      // Like the real API: the file goes into parents[0], which must exist
+      create: res => {
+        const parent = res && res.parents ? folders[res.parents[0]] : folders.ROOT;
+        if (!parent) throw new Error('File not found: ' + res.parents[0]);
+        const f = parent.createFile();
+        if (res && res.name) f.name = res.name;
+        driveCreates++;
+        return { id: f.id };
+      },
       // Like the real API: fails if the file or the new folder doesn't exist, or the file isn't in removeParents
       update: (res, id, media, opts) => {
         const f = files[id];
@@ -89,7 +97,7 @@ function createServer() {
   const props = {};
   const tokens = {};
   const triggers = [];
-  let driveUpdates = 0;
+  let driveUpdates = 0, driveCreates = 0;
   const cache = {};
   ctx.CacheService = { getScriptCache: () => ({
     get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) };
@@ -102,7 +110,7 @@ function createServer() {
   const run = code => vm.runInContext(code, ctx);
   return {
     ctx, run, sheets, files, folders, props, tokens, cache, triggers,
-    driveUpdates: () => driveUpdates,
+    driveUpdates: () => driveUpdates, driveCreates: () => driveCreates,
     setOcr: t => { ocrText = t; },
     post: body => JSON.parse(ctx.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).text)
   };
