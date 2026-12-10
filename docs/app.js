@@ -464,7 +464,8 @@ function recSuggestion(type, date, payee) {
 }
 
 /** Mark a month received/paid: creates one normal transaction linked to that month. */
-async function recConfirm(item, amount, btn) {
+/** Received / Paid: counted at once, Google is told in the background (see queueJob). */
+function recConfirm(item, amount) {
   const r = item.rule;
   const acc = activeAccounts().find(a => a.name === r.account);
   const payload = {
@@ -473,40 +474,26 @@ async function recConfirm(item, amount, btn) {
     account: r.account || '', method: r.method || (acc && acc.default_method) || 'Transfer',
     note: '', source: 'recurring', recurring: item.tag, requestId: 'r_' + randomString()
   };
-  const label = btn ? btn.textContent : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
-  try {
-    const saved = await api('saveTransaction', payload);
-    upsertTx(saved);
-    toast(`${r.name}: ${recDoneWord(r).toLowerCase()} ${money(saved.amount)}`);
-    render();
-    return saved;
-  } catch (err) {
-    if (err.code === 'RECURRING_TAKEN' && err.data) { upsertTx(err.data); render(); toast('Already recorded for this month'); return err.data; }
-    toast(err.message, true);
-    if (btn) { btn.disabled = false; btn.textContent = label; }
-    return null;
-  }
+  queueSave({ payload, before: null, slip: null });
+  toast(`${r.name}: ${recDoneWord(r).toLowerCase()} ${money(amount)}`);
+  render();
+  return true;
 }
 
 /** Back to pending: removes a transaction made by "Received", or just unlinks a slip you added yourself. */
-async function recUndo(item) {
+function recUndo(item) {
   const t = item.tx;
-  if (!t) return;
-  if (t.source === 'recurring') {
-    await api('deleteTransaction', t.id);
-    S.data.transactions = S.data.transactions.filter(x => x.id !== t.id);
-    noteLocalChange();
-  } else {
-    const saved = await api('saveTransaction', { ...t, recurring: '' });
-    upsertTx(saved);
-  }
+  if (!t) return false;
+  if (t._saving) { toast('Still saving this one. Try again in a moment.'); return false; }
+  if (t.source === 'recurring') queueJob({ kind: 'delete', id: t.id });
+  else queueSave({ payload: { ...t, recurring: '', requestId: 'r_' + randomString() }, before: JSON.parse(JSON.stringify(t)), slip: null });
   render();
+  return true;
 }
 
-async function recSetMonth(rule, month, value) {
-  S.data.recurring = await api('setRecurringMonth', rule.id, month, value);
-  noteLocalChange();
+/** This month only: a different amount, 'skip', or '' for back to the default. */
+function recSetMonth(rule, month, value) {
+  queueJob({ kind: 'month', ruleId: rule.id, month, value });
   render();
 }
 
@@ -578,12 +565,11 @@ function openRecItem(ruleId, month) {
     const r = recRules().find(x => x.id === ruleId) || rule;
     const it = recItem(r, month);
     const act = b.dataset.ri;
-    const busy = label => { b.disabled = true; b.textContent = label; };
     try {
       if (b.dataset.riLink) {
-        busy('Linking…');
         const t = txs().find(x => x.id === b.dataset.riLink);
-        upsertTx(await api('saveTransaction', { ...t, recurring: it.tag }));
+        if (t._saving) return toast('Still saving this one. Try again in a moment.');
+        queueSave({ payload: { ...t, recurring: it.tag, requestId: 'r_' + randomString() }, before: JSON.parse(JSON.stringify(t)), slip: null });
         toast(`Linked to ${r.name} ${monthLabel(month, true)}`);
         render(); return draw();
       }
@@ -591,24 +577,24 @@ function openRecItem(ruleId, month) {
       if (act === 'open') { sheet.close(); return openDetail(it.tx.id); }
       if (act === 'undo') {
         if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Tap again to undo'; return; }
-        busy('Undoing…'); await recUndo(it); toast('Back to pending'); return draw();
+        if (recUndo(it)) toast('Back to pending');
+        return draw();
       }
       if (act === 'done') {
         const v = amountNow();
         if (!(v > 0)) return;
-        if (await recConfirm(it, v, b)) draw();
+        if (recConfirm(it, v)) draw();
         return;
       }
       if (act === 'save-amount') {
         const v = amountNow();
-        busy('Saving…');
-        await recSetMonth(r, month, v === Number(r.amount) ? '' : v);
+        recSetMonth(r, month, v === Number(r.amount) ? '' : v);
         toast(`${monthLabel(month, true)} set to ${money(v)}`);
         return draw();
       }
-      if (act === 'reset') { busy('Saving…'); await recSetMonth(r, month, ''); return draw(); }
-      if (act === 'skip') { busy('Saving…'); await recSetMonth(r, month, 'skip'); toast(`Skipped ${monthLabel(month, true)}`); return draw(); }
-      if (act === 'unskip') { busy('Saving…'); await recSetMonth(r, month, ''); return draw(); }
+      if (act === 'reset') { recSetMonth(r, month, ''); return draw(); }
+      if (act === 'skip') { recSetMonth(r, month, 'skip'); toast(`Skipped ${monthLabel(month, true)}`); return draw(); }
+      if (act === 'unskip') { recSetMonth(r, month, ''); return draw(); }
     } catch (err) {
       toast(err.message, true);
       draw();
@@ -1967,8 +1953,11 @@ function upsertTx(t) {
 // a time, in order. Each one waits on this device until Google confirms it, so a bad connection or closing
 // the app doesn't lose it, and sending it again never adds it twice (requestId, see saveTransaction_).
 // One that Google refuses (e.g. this slip is already saved) waits on Home under "Couldn't save".
+// Deleting, monthly items (Received / Paid / Skip / one month's amount) and Settings go the same way.
 const QUEUE_KEY = 'et_save_queue';
-let saveQueue = [];        // { payload, before (an edit: the transaction as it was), slip, error }
+// kind 'save' (or none): { payload, before (an edit: the transaction as it was), slip, error }
+// kind 'delete': { id }   kind 'month': { ruleId, month, value }   kind 'settings': { settings }
+let saveQueue = [];
 let queueRunning = false;
 let queueRetry = null;
 
@@ -1984,23 +1973,67 @@ const queuedId = q => q.payload.id || 'tmp_' + q.payload.requestId;
 function queuedTx(q) {
   return { ...q.payload, id: queuedId(q), slip_url: q.before ? q.before.slip_url : '', created_at: q.before ? q.before.created_at : '', updated_at: '', _saving: true };
 }
-/** Puts saves still on their way on top of data just loaded from Google. */
+/** Puts changes still on their way on top of data just loaded from Google. */
 function overlayQueue(data) {
   if (!data) return data;
-  saveQueue.filter(q => !q.error).forEach(q => {
-    const i = data.transactions.findIndex(x => x.id === queuedId(q));
-    if (i >= 0) data.transactions[i] = queuedTx(q); else data.transactions.push(queuedTx(q));
-  });
+  saveQueue.filter(q => !q.error).forEach(q => applyLocally(q, data));
   return data;
 }
 
-function queueSave(q) {
+/** Shows a change in `data` before Google has confirmed it. */
+function applyLocally(q, data) {
+  if (q.kind === 'delete') { data.transactions = data.transactions.filter(x => x.id !== q.id); return; }
+  if (q.kind === 'month') {
+    const r = (data.recurring || []).find(x => x.id === q.ruleId);
+    if (!r) return;
+    r.months = { ...(r.months || {}) };
+    if (q.value === '' || q.value === null) delete r.months[q.month]; else r.months[q.month] = q.value;
+    return;
+  }
+  if (q.kind === 'settings') return applySettingsLocally(q.settings, data);
+  const i = data.transactions.findIndex(x => x.id === queuedId(q));
+  if (i >= 0) data.transactions[i] = queuedTx(q); else data.transactions.push(queuedTx(q));
+}
+
+/** Same result as saveSettings_ on the server: the new lists, and renamed categories followed everywhere. */
+function applySettingsLocally(st, data) {
+  const named = list => list.filter(x => String(x.name || '').trim());
+  data.categories = named(st.categories).map((c, i) => ({
+    name: String(c.name).trim(), type: c.type === 'income' ? 'income' : 'expense', emoji: c.emoji || '', color: c.color || '#868E96',
+    budget: c.budget === '' || c.budget === null ? '' : Math.max(0, Number(c.budget) || 0), order: i + 1, archived: !!c.archived }));
+  data.accounts = named(st.accounts).map((a, i) => ({
+    name: String(a.name).trim(), kind: a.kind || 'bank', default_method: a.default_method || 'PromptPay', order: i + 1, archived: !!a.archived }));
+  named(st.categories).filter(c => c.originalName && c.originalName !== String(c.name).trim()).forEach(c => {
+    const from = c.originalName, to = String(c.name).trim(), grp = c.type === 'income' ? 'income' : 'expense';
+    data.transactions.forEach(t => {
+      if (t.type === grp && t.category === from) t.category = to;
+      if (grp === 'expense' && Array.isArray(t.splits)) t.splits.forEach(p => { if (p.category === from) p.category = to; });
+    });
+    (data.recurring || []).forEach(r => { if (r.type === grp && r.category === from) r.category = to; });
+  });
+}
+
+/** Changes the app straight away and sends the change to Google in the background. */
+function queueJob(q) {
   saveQueue.push(q);
   persistQueue();
-  upsertTx(queuedTx(q));
-  learnLocally(q.payload);
+  applyLocally(q, S.data);
+  noteLocalChange();
   runQueue();
 }
+
+function queueSave(q) {
+  learnLocally(q.payload);
+  queueJob(q);
+}
+
+const SEND = {
+  save: q => api('saveTransaction', q.payload),
+  delete: q => api('deleteTransaction', q.id),
+  month: q => api('setRecurringMonth', q.ruleId, q.month, q.value),
+  settings: q => api('saveSettings', q.settings)
+};
+const NOT_DONE = { delete: "Couldn't delete", month: "Couldn't change the monthly item", settings: "Settings weren't saved" };
 
 async function runQueue() {
   if (queueRunning || !S.data) return;
@@ -2009,12 +2042,28 @@ async function runQueue() {
   try {
     let q;
     while ((q = saveQueue.find(x => !x.error))) {
+      const kind = q.kind || 'save';
       let saved;
       try {
-        saved = await api('saveTransaction', q.payload);
+        saved = await SEND[kind](q);
       } catch (err) {
         if (isUnknownOutcome(err)) { queueRetry = setTimeout(runQueue, 5000); return; }   // try again soon
         if (err.code === 'AUTH') return;                                                  // carries on after you sign in
+        if (kind !== 'save' || (err.code === 'RECURRING_TAKEN' && q.payload.source === 'recurring')) {
+          // Nothing for you to fix here: say so, and show what Google really has
+          saveQueue = saveQueue.filter(x => x !== q);
+          persistQueue();
+          if (kind === 'save') {
+            S.data.transactions = S.data.transactions.filter(x => x.id !== queuedId(q));
+            if (err.data && err.data.id) upsertTx(err.data); else noteLocalChange();
+            toast('Already recorded for this month');
+            rerenderAfterRefresh();
+          } else {
+            toast(`${NOT_DONE[kind]}: ${err.message}`, true);
+            refreshData();
+          }
+          continue;
+        }
         q.error = { message: err.message, code: err.code || '', data: err.data || null };
         persistQueue();
         // Show what Google really has: the old version of an edit, and the transaction this one clashes with
@@ -2027,11 +2076,20 @@ async function runQueue() {
       }
       saveQueue = saveQueue.filter(x => x !== q);
       persistQueue();
-      S.data.transactions = S.data.transactions.filter(x => x.id !== queuedId(q));
-      upsertTx(saved);
-      learnLocally(saved);
-      if (q.slip && q.slip.previewUrl) URL.revokeObjectURL(q.slip.previewUrl);
-      render();
+      if (kind === 'save') {
+        S.data.transactions = S.data.transactions.filter(x => x.id !== queuedId(q));
+        upsertTx(saved);
+        learnLocally(saved);
+        if (q.slip && q.slip.previewUrl) URL.revokeObjectURL(q.slip.previewUrl);
+      } else if (kind === 'month') {
+        S.data.recurring = saved;
+        saveQueue.filter(x => x.kind === 'month' && !x.error).forEach(x => applyLocally(x, S.data));   // still on their way
+        noteLocalChange();
+      } else if (kind === 'settings') {
+        S.data = overlayQueue({ ...saved, user: S.data.user });
+        noteLocalChange();
+      }
+      rerenderAfterRefresh();
     }
   } finally {
     queueRunning = false;
@@ -2134,18 +2192,10 @@ function openDetail(id) {
   $('[data-del]', sheet.foot).addEventListener('click', async e => {
     const btn = e.currentTarget;
     if (!confirmDelete) { confirmDelete = true; btn.textContent = 'Tap again to delete'; return; }
-    btn.disabled = true; btn.textContent = 'Deleting…';
-    try {
-      await api('deleteTransaction', t.id);
-      S.data.transactions = S.data.transactions.filter(x => x.id !== t.id);
-      noteLocalChange();
-      toast('Deleted');
-      sheet.close();
-      render();
-    } catch (err) {
-      toast(err.message, true);
-      btn.disabled = false; btn.textContent = 'Delete'; confirmDelete = false;
-    }
+    queueJob({ kind: 'delete', id: t.id });
+    toast('Deleted');
+    sheet.close();
+    render();
   });
 }
 
@@ -2432,7 +2482,7 @@ function wireEvents() {
     const rd = e.target.closest('[data-rec-done]');
     if (rd) {
       const r = recRules().find(x => x.id === rd.dataset.recDone);
-      if (r) { const it = recItem(r, S.month); recConfirm(it, it.amount, rd); }
+      if (r) { const it = recItem(r, S.month); recConfirm(it, it.amount); }
       return;
     }
     const rec = e.target.closest('[data-rec]');
@@ -2525,7 +2575,7 @@ async function signOut(everywhere, btn) {
   showLogin(everywhere ? 'Signed out on all devices.' : 'Signed out.');
 }
 
-async function saveSettingsNow(btn) {
+function saveSettingsNow() {
   const d = draftSettings;
   const names = new Set();
   for (const c of d.categories) {
@@ -2536,18 +2586,10 @@ async function saveSettingsNow(btn) {
     names.add(k);
     if (c.budget !== '' && c.budget !== null && !(Number(c.budget) >= 0)) return toast(`Budget for ${c.name} must be a number`, true);
   }
-  btn.disabled = true; btn.textContent = 'Saving…';
-  try {
-    const data = await api('saveSettings', { categories: d.categories, accounts: d.accounts });
-    S.data = overlayQueue({ ...data, user: S.data && S.data.user });
-    noteLocalChange();
-    draftSettings = null;
-    toast('Settings saved');
-    renderSettings();
-  } catch (err) {
-    toast(err.message, true);
-    btn.disabled = false; btn.textContent = 'Save changes';
-  }
+  queueJob({ kind: 'settings', settings: JSON.parse(JSON.stringify({ categories: d.categories, accounts: d.accounts })) });
+  draftSettings = null;
+  toast('Settings saved');
+  renderSettings();
 }
 
 /* =====================================================================
