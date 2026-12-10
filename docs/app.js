@@ -2238,7 +2238,9 @@ async function prepareSlip(file, knownQr) {
   if (!knownQr) await loadJsQr().catch(() => { /* no QR reader: the slip text is still read */ });
   const { img, url } = await loadImage(file);
   const qrText = knownQr || scanQr(img, 1400) || scanQr(img, 800) || scanQr(img, 2000);
-  const maxW = 1400;
+  // 1000 px wide keeps even a slip's smallest text (the reference) about 25 px tall: plenty for Google's text reading,
+  // at roughly half the upload of 1400 px
+  const maxW = 1000;
   const scale = Math.min(1, maxW / img.naturalWidth);
   const c = document.createElement('canvas');
   c.width = Math.round(img.naturalWidth * scale);
@@ -2247,7 +2249,7 @@ async function prepareSlip(file, knownQr) {
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
-  const base64 = c.toDataURL('image/jpeg', 0.88).split(',')[1];
+  const base64 = c.toDataURL('image/jpeg', 0.8).split(',')[1];
   return { base64, qrText, previewUrl: url };
 }
 
