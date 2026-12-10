@@ -640,7 +640,6 @@ function openRecItem(ruleId, month) {
         <div class="detail-amt"><div class="big num ${cls}">${money(t.amount)}</div><div class="rec-chip done">✓ ${word} ${esc(shortDate(t.date))}</div></div>
         <div class="card">
           <div class="kv"><span>Default</span><b>${money(r.amount)} / month</b></div>
-          ${t.account ? `<div class="kv"><span>Account</span><b>${esc(t.account)}</b></div>` : ''}
           <div class="kv"><span>Counted in</span><b>${monthLabel(month)} ${r.type === 'income' ? 'income' : 'spending'}</b></div>
         </div>`;
       foot = `<button class="btn" data-ri="undo">Undo</button><button class="btn btn-primary" data-ri="open">Open transaction</button>`;
@@ -738,7 +737,7 @@ function openRuleEditor(rule) {
     name: (rule && rule.name) || '',
     amount: rule && rule.amount ? String(rule.amount) : '',
     category: (rule && rule.category) || '',
-    account: rule ? (rule.account || '') : ((accounts[0] || {}).name || ''),
+    account: rule ? (rule.account || '') : '',   // accounts aren't used any more; an old rule keeps its value
     day: (rule && rule.day) || 1,
     start_month: (rule && rule.start_month) || thisMonth(),
     end_month: (rule && rule.end_month) || '',
@@ -778,15 +777,8 @@ function openRuleEditor(rule) {
       <div class="field"><span class="label">Category</span>
         <div class="cat-grid">${cats.map(c => `<button type="button" class="cat-pick ${f.category === c.name ? 'is-on' : ''}" data-rc="${esc(c.name)}">${catIcon(c)}${esc(c.name)}</button>`).join('')}</div>
       </div>
-      <div class="two">
-        <div class="field"><label for="r-account">Account</label>
-          <select class="input" id="r-account">
-            ${accounts.map(a => `<option ${f.account === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-            <option value="" ${!f.account ? 'selected' : ''}>None</option>
-          </select></div>
-        <div class="field"><label for="r-day">Usually on day</label>
-          <select class="input" id="r-day">${Array.from({ length: 31 }, (_, i) => `<option ${Number(f.day) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div>
-      </div>
+      <div class="field"><label for="r-day">Usually on day</label>
+        <select class="input" id="r-day">${Array.from({ length: 31 }, (_, i) => `<option ${Number(f.day) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></div>
       <div class="two">
         <div class="field"><label for="r-start">Starts from</label>
           <select class="input" id="r-start">${startChoices.map(m => `<option value="${m}" ${f.start_month === m ? 'selected' : ''}>${monthLabel(m)}</option>`).join('')}</select></div>
@@ -813,7 +805,6 @@ function openRuleEditor(rule) {
     if (e.target.id === 'r-match') f.match = e.target.value;
   });
   sheet.body.addEventListener('change', e => {
-    if (e.target.id === 'r-account') f.account = e.target.value;
     if (e.target.id === 'r-day') f.day = Number(e.target.value);
     if (e.target.id === 'r-start') {
       f.start_month = e.target.value;
@@ -841,7 +832,7 @@ function openRuleEditor(rule) {
       const acc = accounts.find(a => a.name === f.account);
       S.data.recurring = await api('saveRecurring', {
         id: isEdit ? rule.id : '', name: f.name.trim(), type: f.type, amount, category: f.category,
-        account: f.account, method: (acc && acc.default_method) || '', day: f.day,
+        account: f.account, method: (rule && rule.method) || (acc && acc.default_method) || '', day: f.day,
         start_month: f.start_month, end_month: f.end_month, match: f.match.trim()
       });
       noteLocalChange();
@@ -1369,7 +1360,7 @@ function txRow(t) {
   const sub = [
     isFriend(t.type) ? (t.payee || TYPE[t.type].short) : (t.type === 'transfer' ? 'Transfer'
       : splitsOf(t) ? `${mainSplit(t).category} + ${splitsOf(t).length - 1} more` : t.category),
-    t.account, t.time
+    t.time
   ].filter(Boolean).join(' · ');
   return `<button class="tx" data-tx="${esc(t.id)}">
     ${catIcon(ic)}
@@ -1402,7 +1393,7 @@ function filteredHistory() {
     if (h.type !== 'all' && groupOf(t.type) !== h.type) return false;
     if (h.cat && !categoriesOf(t).includes(h.cat)) return false;
     if (q) {
-      const hay = norm([t.payee, t.person, t.note, categoriesOf(t).join(' '), t.account, t.amount, t.date].join(' '));
+      const hay = norm([t.payee, t.person, t.note, categoriesOf(t).join(' '), t.amount, t.date].join(' '));
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -1534,10 +1525,10 @@ function openPerson(name) {
  * Settings
  * ===================================================================== */
 let draftSettings = null;
-let setPage = '';         // '' = the Settings list, or a page: 'cats', 'accs', 'rules', 'sep'
+let setPage = '';         // '' = the Settings list, or a page: 'cats', 'rules', 'sep'
 let setEditing = false;   // pages are read-only until you tap Edit
 const CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
-const SET_PAGES = { cats: 'Categories', accs: 'Accounts', rules: 'Monthly items', sep: 'Tracked separately' };
+const SET_PAGES = { cats: 'Categories', rules: 'Monthly items', sep: 'Tracked separately' };
 function renderSettings() {
   const el = $('#view-settings');
   if (!draftSettings) {
@@ -1562,7 +1553,6 @@ function renderSettings() {
     <div class="set-section-title">Set up</div>
     <div class="card list-card">
       ${row('cats', 'tag', String(cats.length))}
-      ${row('accs', 'wallet', String(activeAccounts().length))}
       ${row('rules', 'calendar', String(recRules().length))}
       ${row('sep', 'box', sepNames.length ? sepNames.join(', ') : 'None')}
     </div>
@@ -1582,7 +1572,7 @@ function renderSettings() {
   `;
 }
 
-/** One Settings page: Categories, Accounts, Monthly items or Tracked separately. */
+/** One Settings page: Categories, Monthly items or Tracked separately. */
 function renderSettingsPage(el, d) {
   const ed = setEditing && setPage !== 'rules';
   const eye = hidden => `<svg viewBox="0 0 24 24">${hidden ? '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.9-1.4 2.6-3.2 4M6.3 7.6C4.4 9 3.3 10.9 3 12c.5 1.5 4 6 9 6 1.5 0 2.9-.4 4-1"/>' : '<path d="M3 12c.5-1.5 4-6 9-6s8.5 4.5 9 6c-.5 1.5-4 6-9 6s-8.5-4.5-9-6z"/><circle cx="12" cy="12" r="2.6"/>'}</svg>`;
@@ -1620,23 +1610,6 @@ function renderSettingsPage(el, d) {
     };
     body = group('expense', 'Expenses') + group('income', 'Income')
       + (ed ? '<p class="small muted set-foot">Tap an icon to change it. Hidden categories stay on old transactions but won\'t show when adding new ones.</p>' : '');
-  }
-
-  if (setPage === 'accs') {
-    const viewRow = a => `<div class="set-view">${catIcon({ key: 'wallet', color: '#6B6B74' })}<span class="sv-name">${esc(a.name)}</span><span class="lr-n">${esc(a.default_method || '')}</span></div>`;
-    const editRow = (a, i) => `
-      <div class="set-row acc ${a.archived ? 'is-hidden' : ''}">
-        <input class="input" data-acc="${i}" data-k="name" value="${esc(a.name)}" placeholder="Account name" aria-label="Account name">
-        <select class="input" data-acc="${i}" data-k="default_method" aria-label="Usual method">
-          ${S.data.methods.map(m => `<option ${a.default_method === m ? 'selected' : ''}>${m}</option>`).join('')}
-        </select>
-        <button class="eye" data-acc-toggle="${i}" aria-label="${a.archived ? 'Show' : 'Hide'} account">${eye(a.archived)}</button>
-      </div>`;
-    const shown = d.accounts.filter(a => !a.archived), hidden = d.accounts.filter(a => a.archived);
-    body = ed
-      ? `<div class="set-section-title">Account · usual payment method</div><div class="card">${d.accounts.map(editRow).join('')}<button class="btn btn-sm" data-add-acc>+ Add account</button></div>`
-      : `<div class="card list-card">${shown.map(viewRow).join('') || '<div class="muted small">None yet</div>'}</div>
-         ${hidden.length ? `<div class="card list-card is-faded">${hidden.map(viewRow).join('')}<div class="small muted" style="padding-top:8px">Hidden</div></div>` : ''}`;
   }
 
   if (setPage === 'rules') {
@@ -1787,9 +1760,8 @@ function openEditor(initial = {}, opts = {}) {
     const isEdit = !!initial.id;
     const slip = opts.slip || null;
     const initialSplits = splitsOf(initial);
-    const accounts = activeAccounts();
-    const lastAcc = store.get('lastAccount', '');
-    const defaultAcc = initial.account || (accounts.find(a => a.name === lastAcc) || accounts[0] || {}).name || '';
+    // Accounts aren't asked for any more (you spend from one place). Editing an old one keeps what it had.
+    const defaultAcc = initial.account || '';
     const f = {
       id: initial.id || '',
       type: initial.type || 'expense',
@@ -1803,7 +1775,7 @@ function openEditor(initial = {}, opts = {}) {
       date: initial.date || today(),
       time: initial.time !== undefined ? initial.time : (isEdit ? '' : nowTime()),
       account: defaultAcc,
-      method: initial.method || ((accounts.find(a => a.name === defaultAcc) || {}).default_method) || 'PromptPay',
+      method: initial.method || store.get('lastMethod', '') || 'PromptPay',
       slip_ref: initial.slip_ref || '',
       // Monthly recurring link: kept on edit; for new ones the app suggests one (switch, on by default)
       recurring: initial.recurring || '',
@@ -1904,19 +1876,10 @@ function openEditor(initial = {}, opts = {}) {
           <div class="field"><label for="f-date">Date</label><input class="input" type="date" id="f-date" value="${esc(f.date)}"></div>
           <div class="field"><label for="f-time">Time</label><input class="input" type="time" id="f-time" value="${esc(f.time)}"></div>
         </div>
-        <div class="two">
-          <div class="field"><label for="f-account">Account</label>
-            <select class="input" id="f-account">
-              ${accounts.map(a => `<option ${f.account === a.name ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}
-              ${f.account && !accounts.some(a => a.name === f.account) ? `<option selected>${esc(f.account)}</option>` : ''}
-              <option value="" ${!f.account ? 'selected' : ''}>None</option>
-            </select>
-          </div>
-          <div class="field"><label for="f-method">Method</label>
-            <select class="input" id="f-method">
-              ${S.data.methods.map(m => `<option ${f.method === m ? 'selected' : ''}>${m}</option>`).join('')}
-            </select>
-          </div>
+        <div class="field"><label for="f-method">Paid with</label>
+          <select class="input" id="f-method">
+            ${S.data.methods.map(m => `<option ${f.method === m ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
         </div>
         <div class="field"><label for="f-note">Note</label><input class="input" id="f-note" value="${esc(f.note)}" placeholder="Optional" autocomplete="off"></div>
         <datalist id="dl-people">${ppl.map(p => `<option value="${esc(p)}">`).join('')}</datalist>
@@ -2100,11 +2063,6 @@ function openEditor(initial = {}, opts = {}) {
       if (id === 'f-time') f.time = e.target.value;
     });
     sheet.body.addEventListener('change', e => {
-      if (e.target.id === 'f-account') {
-        f.account = e.target.value;
-        const acc = accounts.find(a => a.name === f.account);
-        if (acc && acc.default_method) { f.method = acc.default_method; $('#f-method', sheet.body).value = f.method; }
-      }
       if (e.target.id === 'f-method') f.method = e.target.value;
       if (e.target.id === 'f-rec') f.recOff = !e.target.checked;
       if (e.target.id === 'f-sep') f.tracking = e.target.checked === sepDefault() ? '' : (e.target.checked ? 'separate' : 'monthly');
@@ -2188,7 +2146,7 @@ function openEditor(initial = {}, opts = {}) {
         before: isEdit ? JSON.parse(JSON.stringify(initial)) : null,
         slip: slip ? { fileId: slip.fileId, draft: slip.draft, ocrError: slip.ocrError, duplicate: slip.duplicate, previewUrl: slip.previewUrl } : null
       });
-      if (f.account) store.set('lastAccount', f.account);
+      if (f.method) store.set('lastMethod', f.method);
       result = 'saved';
       // Show the month the transaction belongs to, so it's visible straight away
       if (monthOf(payload.date) <= thisMonth()) S.month = monthOf(payload.date);
@@ -2422,7 +2380,6 @@ function openDetail(id) {
       : [t.category ? ['Category', t.category] : null]),
     t.payee ? [t.type === 'income' ? 'From' : 'Paid to', t.payee] : null,
     ['Date', `${dayLabel(t.date)}${t.time ? ', ' + t.time : ''}`],
-    t.account ? ['Account', t.account] : null,
     t.method ? ['Method', t.method] : null,
     t.note ? ['Note', t.note] : null,
     t.slip_ref ? ['Slip ref', t.slip_ref] : null,
@@ -2681,7 +2638,6 @@ async function startSlipFlow(files) {
       time: d.time || '',
       payee: d.payee,
       category: d.category,
-      account: d.account || undefined,
       method: d.method,
       note: d.note,
       slip_ref: d.ref
@@ -2800,12 +2756,6 @@ function wireEvents() {
       if (!c.archived && c.name && !await askSure({ title: `Hide ${c.name}?`, text: 'It stays on your old transactions, but won\'t be offered when you add new ones. You can show it again here.', ok: 'Hide' })) return;
       c.archived = !c.archived; draftSettings.dirty = true; return renderSettings();
     }
-    const at = e.target.closest('[data-acc-toggle]');
-    if (at) {
-      const x = draftSettings.accounts[+at.dataset.accToggle];
-      if (!x.archived && x.name && !await askSure({ title: `Hide ${x.name}?`, text: 'It stays on your old transactions, but won\'t be offered when you add new ones. You can show it again here.', ok: 'Hide' })) return;
-      x.archived = !x.archived; draftSettings.dirty = true; return renderSettings();
-    }
     const ac = e.target.closest('[data-add-cat]');
     if (ac) {
       draftSettings.categories.push({ name: '', type: ac.dataset.addCat, emoji: 'i:tag', color: pickColor(), budget: '', archived: false });
@@ -2813,24 +2763,17 @@ function wireEvents() {
       const inputs = $$(`[data-k="name"][data-cat]`); inputs[inputs.length - 1].focus();
       return;
     }
-    if (e.target.closest('[data-add-acc]')) {
-      draftSettings.accounts.push({ name: '', kind: 'bank', default_method: 'PromptPay', archived: false });
-      draftSettings.dirty = true; renderSettings();
-      const inputs = $$('[data-k="name"][data-acc]'); inputs[inputs.length - 1].focus();
-    }
   });
 
   $('#main').addEventListener('input', e => {
     const t = e.target;
     if (t.id === 'hist-q') { S.hist.q = t.value; histLimit = 150; return renderHistory(true); }
     if (t.dataset.cat !== undefined) { draftSettings.categories[+t.dataset.cat][t.dataset.k] = t.value; markDirty(); }
-    if (t.dataset.acc !== undefined) { draftSettings.accounts[+t.dataset.acc][t.dataset.k] = t.value; markDirty(); }
   });
   $('#main').addEventListener('change', e => {
     const t = e.target;
     if (t.id === 'hist-month') { S.hist.month = t.value; histLimit = 150; return renderHistory(true); }
     if (t.id === 'hist-cat') { S.hist.cat = t.value; histLimit = 150; return renderHistory(true); }
-    if (t.dataset.acc !== undefined) { draftSettings.accounts[+t.dataset.acc][t.dataset.k] = t.value; markDirty(); }
   });
 
   document.addEventListener('keydown', e => {
