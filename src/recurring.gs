@@ -135,8 +135,8 @@ function recurringLinkProblem_(tag, type) {
 }
 
 /** The transaction already holding this rule-month, other than excludeId (or null). */
-function findRecurringTaken_(tag, excludeId) {
-  var all = readTable_('transactions');
+function findRecurringTaken_(tag, excludeId, rows) {
+  var all = rows || readTable_('transactions');
   for (var i = 0; i < all.length; i++) {
     if (all[i].recurring === tag && all[i].id !== excludeId) return all[i];
   }

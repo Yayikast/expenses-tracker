@@ -33,12 +33,16 @@ function saveTransaction_(input) {
   var tx = cleanTransaction_(input);
   var requestId = String(input.requestId || '').slice(0, 80);
   return withLock_(function () {
-    var earlier = !tx.id ? findEarlierSave_(requestId, input.slipFileId) : null;
+    // The Transactions tab is read at most ONCE per save, and only when a check below needs it
+    var rows = null;
+    function allTx() { return rows || (rows = readTable_('transactions')); }
+
+    var earlier = !tx.id ? findEarlierSave_(requestId, input.slipFileId, allTx) : null;
     if (earlier) tx.id = earlier.id;
 
     // Only brand-new slips are checked; editing a saved transaction never counts as a duplicate
     if (!tx.id && input.source === 'slip' && !input.allowDuplicate) {
-      var dup = findDuplicate_(tx.slip_ref, '', '', '', tx.id);
+      var dup = findDuplicate_(tx.slip_ref, '', '', '', tx.id, allTx());
       if (dup && dup.match === 'ref') {
         throw codedError_('DUPLICATE', 'This slip is already saved (' + dup.tx.date + ', ฿' + dup.tx.amount + ').', dup.tx);
       }
@@ -57,7 +61,7 @@ function saveTransaction_(input) {
       else if (problem) throw new Error(problem);
     }
     if (tx.recurring) {
-      var taken = findRecurringTaken_(tx.recurring, tx.id);
+      var taken = findRecurringTaken_(tx.recurring, tx.id, allTx());
       if (taken) {
         throw codedError_('RECURRING_TAKEN', 'This month is already recorded (' + taken.date + ', ฿' + taken.amount + ').', taken);
       }
@@ -92,8 +96,8 @@ function saveTransaction_(input) {
   });
 }
 
-/** Did an earlier attempt of this same review card already create a row? */
-function findEarlierSave_(requestId, slipFileId) {
+/** Did an earlier attempt of this same review card already create a row? allTx() gives every transaction. */
+function findEarlierSave_(requestId, slipFileId, allTx) {
   if (requestId) {
     var id = CacheService.getScriptCache().get('save_' + requestId);
     if (id) {
@@ -102,7 +106,7 @@ function findEarlierSave_(requestId, slipFileId) {
     }
   }
   if (slipFileId) {
-    var all = readTable_('transactions');
+    var all = allTx();
     for (var i = 0; i < all.length; i++) {
       if (fileIdFromUrl_(all[i].slip_url) === slipFileId) return all[i];
     }
@@ -269,8 +273,8 @@ function cleanSplits_(raw, total) {
  * 'datetime' no usable reference, but a transaction with the same date, time and amount
  *            exists: only a POSSIBLE duplicate (two real payments can look like this).
  */
-function findDuplicate_(ref, date, time, amount, excludeId) {
-  var all = readTable_('transactions');
+function findDuplicate_(ref, date, time, amount, excludeId, rows) {
+  var all = rows || readTable_('transactions');
   if (isUsableRef_(ref)) {
     for (var i = 0; i < all.length; i++) {
       var t = all[i];
