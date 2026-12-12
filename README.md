@@ -1,3 +1,5 @@
+<img src="docs/icon.svg" width="80" alt="App icon: a baht sign with a green dot">
+
 # Expenses Tracker
 
 A personal expense tracker for Thai payment slips. Scan slips from your photos (Krungsri, Bangkok Bank, Paotang) or add things by hand, keep track of money lent to and borrowed from friends, and see where your money goes each month.
