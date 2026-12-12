@@ -347,6 +347,7 @@ const ICONS = {
   // not for categories
   handshake: '<path d="m11 17 2 2a1.4 1.4 0 0 0 2-2"/><path d="m14 14 2.5 2.5a1.4 1.4 0 0 0 2-2l-3.9-3.9a3 3 0 0 0-4.2 0l-.9.9a1.4 1.4 0 0 1-2-2l2.8-2.8a4.3 4.3 0 0 1 4.8-.9l.6.3a3 3 0 0 0 2 .2L21 5"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1.4 1.4 0 0 0 2-2M3 4h8"/>',
   transfer: '<path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/>',
+  alert: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.8v4.8M12 16v.1"/>',
   scan: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M8 12h8"/>',
   pencil: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="m14.5 6 3 3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -918,10 +919,10 @@ function openSavings() {
 let toastTimer;
 function toast(msg, isError) {
   const el = $('#toast');
-  el.textContent = msg;
+  el.innerHTML = isError ? `<span class="toast-ic">${svgIcon('alert')}</span><span>${esc(msg)}</span>` : esc(msg);
   el.className = 'show' + (isError ? ' error' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.className = ''; }, isError ? 4200 : 2200);
+  toastTimer = setTimeout(() => { el.classList.remove('show'); }, isError ? 6000 : 2200);
 }
 
 /* =====================================================================
@@ -2948,7 +2949,7 @@ async function refreshData() {
     try {
       fresh = await api('getAppData');
     } catch (err) {
-      if (err.code !== 'AUTH') toast("Couldn't refresh. Showing your data from last time.");
+      if (err.code !== 'AUTH') toast("Couldn't refresh. Showing your data from last time.", true);
       return;
     }
     if (localWrites !== writesBefore) continue;   // something changed meanwhile: get a newer copy

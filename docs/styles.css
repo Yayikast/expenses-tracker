@@ -433,7 +433,15 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--f
   transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); text-align: center;
 }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
-#toast.error { background: var(--danger); color: #fff; }
+/* Errors: a full-width card just above the tab bar */
+#toast.error {
+  display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); max-width: 528px; padding: 14px 16px; text-align: left; line-height: 1.4;
+  background: var(--card); color: var(--text); border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--card)); box-shadow: 0 6px 20px rgba(0, 0, 0, .12);
+}
+#toast.error > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.toast-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--danger-soft); color: var(--danger); }
+.toast-ic svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
