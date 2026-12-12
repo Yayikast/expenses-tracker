@@ -225,10 +225,19 @@ function ensureHeaders_(key) {
   if (missing) row.setValues([current]).setFontWeight('bold').setBackground('#F1F3F5').setFontColor('#212529');
 }
 
+/**
+ * Runs one change at a time, so two saves can't mix up rows. Keep slow work that isn't part of
+ * the change (reading everything back, Drive) outside it: the next save has to wait.
+ * BUSY means nothing was changed, so the app just sends the same thing again later.
+ */
 function withLock_(fn) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  if (!lock.tryLock(20000)) throw codedError_('BUSY', 'Google is still busy with another save. Try again in a moment.');
+  try {
+    var result = fn();
+    SpreadsheetApp.flush();   // the next save must see these changes
+    return result;
+  } finally { lock.releaseLock(); }
 }
 
 function nowString_() {

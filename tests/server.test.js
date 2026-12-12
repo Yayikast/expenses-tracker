@@ -237,6 +237,13 @@ r = post({ action: 'getAppData', args: [], session: sess });
 check('API works with session', r.ok && Array.isArray(r.result.transactions) && r.result.user.email === 'owner@gmail.com', r.error);
 r = post({ action: 'saveTransaction', args: [{ type: 'expense', amount: 60, date: '2026-10-03', category: 'Food', payee: 'API test' }], session: sess });
 check('save through API', r.ok && r.result.id, r);
+{
+  const rowsBefore = run("readTable_('transactions').length"), releases = ctx.lockReleases;
+  ctx.lockBusy = true;
+  r = post({ action: 'saveTransaction', args: [{ type: 'expense', amount: 61, date: '2026-10-03', category: 'Food', payee: 'Busy test' }], session: sess });
+  check('lock held by another save -> BUSY, nothing changed', !r.ok && r.code === 'BUSY' && run("readTable_('transactions').length") === rowsBefore && ctx.lockReleases === releases, r);
+  ctx.lockBusy = false;
+}
 r = post({ action: 'setup', args: [], session: sess });
 check('unknown/private action blocked', !r.ok && r.code === 'BAD_REQUEST', r);
 const freshSlip = run('readSlip_(payload2)');

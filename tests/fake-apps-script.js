@@ -49,7 +49,7 @@ function createServer() {
   let ocrText = '';
   const ctx = {
     console,
-    SpreadsheetApp: { openById: () => ({
+    SpreadsheetApp: { flush() {}, openById: () => ({
       getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet',
       setSpreadsheetTimeZone() {}, getSheets: () => Object.values(sheets), deleteSheet: s => delete sheets[s.name] }),
       newDataValidation: () => { const b = { requireValueInList: () => b, requireValueInRange: () => b, requireNumberGreaterThan: () => b, setAllowInvalid: () => b, build: () => ({}) }; return b; } },
@@ -82,7 +82,7 @@ function createServer() {
       getUuid: () => require('crypto').randomUUID(),
       newBlob: () => ({}), base64Decode: () => [], base64Encode: () => 'AAA'
     },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => !ctx.lockBusy, releaseLock() { ctx.lockReleases = (ctx.lockReleases || 0) + 1; } }) },
     ScriptApp: {
       getProjectTriggers: () => triggers.map(fn => ({ getHandlerFunction: () => fn })),
       newTrigger: fn => { const b = { timeBased: () => b, everyDays: () => b, atHour: () => b, create: () => { triggers.push(fn); } }; return b; }

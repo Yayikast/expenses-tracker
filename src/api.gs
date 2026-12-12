@@ -129,17 +129,17 @@ function codedError_(code, message, data) {
 
 /** Already gone counts as done, so the app can safely send a delete again after a lost reply. */
 function deleteTransaction_(id) {
-  return withLock_(function () {
+  var fileId = withLock_(function () {
     var row = findRowById_('transactions', id);
-    if (row < 0) return id;
+    if (row < 0) return '';
     var tx = readRecordAt_('transactions', row);
     sheet_('transactions').deleteRow(row);
-    var fileId = fileIdFromUrl_(tx.slip_url);
-    if (fileId) {
-      try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { /* already gone */ }
-    }
-    return id;
+    return fileIdFromUrl_(tx.slip_url);
   });
+  if (fileId) {
+    try { DriveApp.getFileById(fileId).setTrashed(true); } catch (e) { /* already gone */ }
+  }
+  return id;
 }
 
 /**
@@ -149,7 +149,7 @@ function deleteTransaction_(id) {
  * Renamed categories are also renamed on past transactions.
  */
 function saveSettings_(settings) {
-  return withLock_(function () {
+  withLock_(function () {
     var cats = (settings.categories || []).filter(function (c) { return String(c.name || '').trim(); });
     var renames = cats.filter(function (c) { return c.originalName && c.originalName !== c.name; });
 
@@ -174,8 +174,8 @@ function saveSettings_(settings) {
     }));
 
     if (renames.length) { renameCategories_(renames); renameRecurringCategories_(renames); }
-    return getAppData_();
   });
+  return getAppData_();
 }
 
 /* ------------------------------------------------------------------ */
