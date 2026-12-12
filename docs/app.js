@@ -1676,12 +1676,14 @@ function renderSettingsPage(el, d) {
 
   if (setPage === 'sep') {
     const list = d.categories.map((c, i) => [c, i]).filter(([c]) => c.type === 'expense' && !c.archived);
-    body = `<p class="small muted set-foot" style="margin-top:0">For big or one-off costs like dorm fees or laundry top-ups. They get their own total on Home instead of counting as monthly spending.</p>
-      <div class="card list-card">${list.map(([c, i]) => `
-        <div class="set-view">${catIcon(c)}<span class="sv-name">${esc(c.name)}</span>
-          <button class="switch ${c.separate ? 'is-on' : ''}" ${ed ? '' : 'disabled'} data-cat-sep="${i}" role="switch" aria-checked="${!!c.separate}" aria-label="Track ${esc(c.name)} separately"><i></i></button>
-        </div>`).join('')}</div>
-      ${ed ? '' : '<p class="small muted set-foot">Tap Edit to change.</p>'}`;
+    // Like Categories: the page shows what's set, Edit shows every choice
+    const rows = ed
+      ? list.map(([c, i]) => `<div class="set-view">${catIcon(c)}<span class="sv-name">${esc(c.name)}</span>
+          <button class="switch ${c.separate ? 'is-on' : ''}" data-cat-sep="${i}" role="switch" aria-checked="${!!c.separate}" aria-label="Track ${esc(c.name)} separately"><i></i></button></div>`)
+      : list.filter(([c]) => c.separate).map(([c]) => `<div class="set-view">${catIcon(c)}<span class="sv-name">${esc(c.name)}</span></div>`);
+    body = `<div class="set-section-title">Expenses</div>
+      <div class="card list-card">${rows.join('') || '<div class="muted small">None yet. Tap Edit to pick categories.</div>'}</div>
+      <p class="small muted set-foot">For big or one-off costs like dorm fees. They get their own total on Home and don't count as monthly spending.</p>`;
   }
 
   el.innerHTML = head + body + saveBar;
