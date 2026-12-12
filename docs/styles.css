@@ -560,14 +560,17 @@ button.cal-day:active { transform: scale(.94); }
 .failed-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .failed-row .tx-sub { white-space: normal; }
 
-/* ---------- Tracked separately (📦) ---------- */
+/* ---------- Tracked separately ---------- */
 .hero-sep { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.sep-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
-.sep-totals div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--card-2); }
-.sep-totals span { font-size: 12px; color: var(--muted); }
-.sep-totals b { font-size: 18px; }
-.sep-toggle { font-size: 17px; filter: grayscale(1); opacity: .45; }
-.sep-toggle.is-on { filter: none; opacity: 1; background: var(--accent-soft); }
+.sep-card .card-head { width: 100%; gap: 8px; margin: 0; text-align: left; }
+.sep-card .card-head h3 { flex: 1; }
+.sep-card .card-head b { font-size: 15px; font-weight: 600; }
+.sep-card .chev { flex: none; transition: transform .15s; }
+.sep-card.is-open .chev { transform: rotate(180deg); }
+.sep-body { display: none; }
+.sep-card.is-open .sep-body { display: block; }
+.sep-totals { margin: 12px 0 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.sep-totals + .small { padding-top: 8px; }
 .sep-note { font-size: 12px; color: var(--muted); text-align: center; align-self: center; }
 .set-hint { margin: -4px 2px 10px; }
 .set-row .eye { width: 32px; }

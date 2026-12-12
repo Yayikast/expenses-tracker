@@ -1208,7 +1208,8 @@ function refreshCatCard() {
   card.innerHTML = catCardHtml();
   drawDonut(catShown);
 }
-/** Home card: this month's tracked-separately costs, with this year's total. */
+/** Home card: this month's tracked-separately costs, with this year's total. One line until you tap it. */
+let sepOpen = false;
 function separateCardHtml(key) {
   const list = sortTx(txs().filter(t => monthOf(t.date) === key && separateAmt(t) > 0));
   const year = key.slice(0, 4);
@@ -1218,13 +1219,17 @@ function separateCardHtml(key) {
   if (!list.length && !(yearTotal > 0)) return '';
   const month = Math.round(list.reduce((s, t) => s + separateAmt(t), 0) * 100) / 100;
   return `
-    <div class="card sep-card">
-      <div class="card-head"><h3>Tracked separately</h3><span class="small muted">not in monthly spending</span></div>
-      <div class="sep-totals">
+    <div class="card sep-card ${sepOpen ? 'is-open' : ''}">
+      <button class="card-head" data-act="sep-toggle" aria-expanded="${sepOpen}">
+        <h3>Tracked separately</h3><b class="num">${money(month)}</b><svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="sep-body">
+      <div class="hero-row sep-totals">
         <div><span>${monthLabel(key, true)}</span><b class="num">${money(month)}</b></div>
         <div><span>${year} so far</span><b class="num">${money(yearTotal)}</b></div>
       </div>
       ${list.length ? `<div class="tx-list">${list.map(txRow).join('')}</div>` : `<div class="small muted">Nothing in ${monthLabel(key, true)}.</div>`}
+      </div>
     </div>`;
 }
 
@@ -2785,6 +2790,11 @@ function wireEvents() {
         const extra = $$('.cat-extra', a.parentElement).length;
         a.textContent = catsOpen ? 'Show less' : `View more (${extra})`;
         return;
+      }
+      if (act === 'sep-toggle') {
+        sepOpen = !sepOpen;
+        a.setAttribute('aria-expanded', sepOpen);
+        return a.closest('.sep-card').classList.toggle('is-open', sepOpen);
       }
       if (act === 'save-settings') return saveSettingsNow(a);
       if (act === 'reload') return location.reload();
