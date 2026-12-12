@@ -21,6 +21,10 @@ class ApiError extends Error {
 /** True when we don't know if the server finished (connection dropped / reply lost). */
 const isUnknownOutcome = err => err && (err.code === 'NETWORK' || err.code === 'BAD_REPLY');
 
+/** Another save held Google's lock too long, so this one never started: always safe to send again. */
+const isBusy = err => err && err.code === 'BUSY';
+const LOCK_TIMEOUT = /lock timeout|หมดเวลาการล็อก/i;   // Google's own wording, in case the server isn't updated yet
+
 /**
  * Requests that are safe to send twice. saveTransaction counts only when it carries a
  * requestId: the server then updates the same row instead of adding another one.
@@ -67,6 +71,7 @@ async function api(action, ...args) {
   if (!data) throw new ApiError(`The server sent an unexpected reply (${lastProblem}). Tap Try again; if it keeps happening, send this message to whoever set up the app.`, 'BAD_REPLY');
   if (!data.ok) {
     if (data.code === 'AUTH' && action !== 'login') { auth.clear(); clearCachedData(); showLogin(data.error); }
+    if (data.code === 'BUSY' || LOCK_TIMEOUT.test(data.error || '')) throw new ApiError('Google is still busy with another save. Try again in a moment.', 'BUSY');
     throw new ApiError(data.error || 'Something went wrong', data.code, data.data);
   }
   return data.result;
@@ -2316,7 +2321,7 @@ async function runQueue() {
       try {
         saved = await SEND[kind](q);
       } catch (err) {
-        if (isUnknownOutcome(err)) { queueRetry = setTimeout(runQueue, 5000); return; }   // try again soon
+        if (isUnknownOutcome(err) || isBusy(err)) { queueRetry = setTimeout(runQueue, 5000); return; }   // try again soon
         if (err.code === 'AUTH') return;                                                  // carries on after you sign in
         if (kind !== 'save' || (err.code === 'RECURRING_TAKEN' && q.payload.source === 'recurring')) {
           // Nothing for you to fix here: say so, and show what Google really has
